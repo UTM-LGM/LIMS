@@ -9,6 +9,10 @@ import { Register } from './pages/register/register';
 import { Login } from './pages/login/login';
 import { ForgotPassword } from './pages/forgot-password/forgot-password';
 import { Inquiry } from './pages/portal/inquiry/inquiry';
+import { Registration } from './pages/portal/registration/registration';
+import { Payment } from './pages/portal/payment/payment';
+import { Status } from './pages/portal/status/status';
+import { Dashboard } from './pages/portal/dashboard/dashboard';
 
 export const routes: Routes = [
   {
@@ -30,10 +34,10 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'inquiry', pathMatch: 'full' },
       { path: 'inquiry', component: Inquiry },
-      { path: 'registration', component: Inquiry }, // placeholder sementara
-      { path: 'payment', component: Inquiry },      // placeholder sementara
-      { path: 'status', component: Inquiry },       // placeholder sementara
-      { path: 'dashboard', component: Inquiry }     // placeholder sementara
+      { path: 'registration', component: Registration }, // placeholder sementara
+      { path: 'payment', component: Payment },      // placeholder sementara
+      { path: 'status', component: Status },       // placeholder sementara
+      { path: 'dashboard', component: Dashboard }     // placeholder sementara
     ]
   },
   { path: '**', redirectTo: '' }

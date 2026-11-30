@@ -1,0 +1,172 @@
+<div class="dashboard-wrapper">
+  <!-- Ringkasan KPI Pantas -->
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-title">PENDING ACTIONS</div>
+      <div class="kpi-val text-amber">{{ notifications.length }}</div>
+      <div class="kpi-sub">Tasks requiring your attention</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">COMPLETED REPORTS</div>
+      <div class="kpi-val text-green">{{ completedReports.length }}</div>
+      <div class="kpi-sub">Certified PDF reports available</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">ACCOUNT STATUS</div>
+      <div class="kpi-val text-navy">ACTIVE</div>
+      <div class="kpi-sub">User ID: MKH (Verified Corporate)</div>
+    </div>
+  </div>
+
+  <!-- 1. Notification Table with Action to be Taken + Smart Buttons -->
+  <section class="dash-card">
+    <div class="card-head">
+      <div>
+        <h2>Action Required — Notifications</h2>
+        <p>Pending tasks based on your current laboratory workflow. Notifications clear automatically once action is taken.</p>
+      </div>
+      <span class="count-badge">{{ notifications.length }} Pending</span>
+    </div>
+
+    <div class="table-box">
+      <table class="dash-table">
+        <thead>
+          <tr>
+            <th>REFERENCE NUMBER</th>
+            <th>MODULE</th>
+            <th>ACTION REQUIRED</th>
+            <th>DUE DATE</th>
+            <th class="text-right">QUICK ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of notifications; track item.id) {
+            <tr>
+              <td class="font-bold text-navy">{{ item.referenceNumber }}</td>
+              <td><span class="mod-pill">{{ item.module }}</span></td>
+              <td class="font-medium">{{ item.actionText }}</td>
+              <td class="due-cell">{{ item.dueDate }}</td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  class="btn-smart-action"
+                  (click)="handleSmartAction(item)">
+                  {{ item.smartButtonLabel }} →
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-row">
+                ✓ All caught up! There are no pending actions required at the moment.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. Test Results & Reports Repository -->
+  <section class="dash-card">
+    <div class="card-head">
+      <div>
+        <h2>Test Results & Reports Repository</h2>
+        <p>Access, download certified PDF laboratory reports, or submit a formal amendment request.</p>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table class="dash-table">
+        <thead>
+          <tr>
+            <th>REPORT NO.</th>
+            <th>REFERENCE NO.</th>
+            <th>SAMPLE & TEST PARAMETER</th>
+            <th>ISSUED DATE</th>
+            <th class="text-right">REPORT ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rep of completedReports; track rep.reportNo) {
+            <tr>
+              <td class="font-bold text-navy">{{ rep.reportNo }}</td>
+              <td class="font-medium">{{ rep.referenceNo }}</td>
+              <td>
+                <div class="font-semibold">{{ rep.sampleType }}</div>
+                <div class="sub-param">{{ rep.testParameter }}</div>
+                @if (rep.amendmentStatus === 'Amendment Requested') {
+                  <span class="amend-tag">Amendment Under Review</span>
+                }
+              </td>
+              <td class="text-muted">{{ rep.issuedDate }}</td>
+              <td class="text-right">
+                <div class="repo-btn-group">
+                  <button
+                    type="button"
+                    class="btn-download-pdf"
+                    (click)="downloadReportPdf(rep)">
+                    ⬇ Download PDF
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-amend-req"
+                    [disabled]="rep.amendmentStatus === 'Amendment Requested'"
+                    (click)="openAmendmentModal(rep)">
+                    ✏️ Report Amendment Request
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (toastMessage) {
+    <div class="toast-banner">✓ {{ toastMessage }}</div>
+  }
+</div>
+
+<!-- =========================================================
+     MODAL : REPORT AMENDMENT REQUEST
+     ========================================================= -->
+@if (selectedReportForAmendment) {
+  <div class="modal-backdrop" (click)="closeAmendmentModal()">
+    <div class="amend-modal" (click)="$event.stopPropagation()">
+      <div class="amend-modal-header">
+        <h3>Report Amendment Request — {{ selectedReportForAmendment.reportNo }}</h3>
+        <button type="button" class="btn-close-x" (click)="closeAmendmentModal()">✕</button>
+      </div>
+
+      <div class="amend-modal-body">
+        <div class="amend-meta">
+          <div><strong>Reference No:</strong> {{ selectedReportForAmendment.referenceNo }}</div>
+          <div><strong>Sample Type:</strong> {{ selectedReportForAmendment.sampleType }}</div>
+        </div>
+
+        <div class="amend-field">
+          <label>Reason for Amendment <span class="req">*</span></label>
+          <textarea
+            rows="4"
+            [(ngModel)]="amendmentReason"
+            placeholder="Specify the details or section of the test report requiring amendment..."></textarea>
+        </div>
+
+        @if (amendmentError) {
+          <div class="amend-error">{{ amendmentError }}</div>
+        }
+
+        <div class="amend-actions">
+          <button type="button" class="btn-cancel-amend" (click)="closeAmendmentModal()">
+            Cancel
+          </button>
+          <button type="button" class="btn-submit-amend" (click)="submitAmendmentRequest()">
+            Submit
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

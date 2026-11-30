@@ -1,0 +1,161 @@
+<div class="payment-wrapper">
+  <div class="payment-card">
+    <div class="pay-header">
+      <h2>Customer Payment & Billing</h2>
+      <p>Review your verified laboratory invoices, select payment method, and complete settlement.</p>
+    </div>
+
+    <!-- 1. Invoice & Reference Information (Summary Grid with Checkbox) -->
+    <div class="sec-label">INVOICE & REFERENCE INFORMATION</div>
+    <div class="table-box">
+      <table class="pay-table">
+        <thead>
+          <tr>
+            <th style="width: 44px;" class="text-center">SELECT</th>
+            <th>INVOICE NUMBER</th>
+            <th>TEST ITEM REFERENCE NO.</th>
+            <th>TEST REPORT NUMBER</th>
+            <th>INVOICE DATE</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (inv of invoices; track inv.invoiceNo) {
+            <tr [class.row-selected]="inv.selected" (click)="inv.selected = !inv.selected">
+              <td class="text-center" (click)="$event.stopPropagation()">
+                <input type="checkbox" [(ngModel)]="inv.selected" />
+              </td>
+              <td class="font-bold text-navy">{{ inv.invoiceNo }}</td>
+              <td class="font-medium">{{ inv.labRefNo }}</td>
+              <td class="text-muted">{{ inv.testReportNo }}</td>
+              <td>{{ inv.invoiceDate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. Charge Details Table / Grid Component -->
+    <div class="sec-label" style="margin-top: 1.5rem;">CHARGE DETAILS</div>
+    <div class="table-box">
+      <table class="pay-table">
+        <thead>
+          <tr>
+            <th style="width: 55px;" class="text-center">NO.</th>
+            <th>TEST PARAMETER</th>
+            <th>TEST METHOD</th>
+            <th class="text-center" style="width: 95px;">QUANTITY</th>
+            <th class="text-right">UNIT PRICE (RM)</th>
+            <th class="text-right">AMOUNT (RM)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of activeChargeRows; track $index) {
+            <tr>
+              <td class="text-center">{{ $index + 1 }}</td>
+              <td class="font-medium">{{ row.testParameter }}</td>
+              <td class="text-muted">{{ row.testMethod }}</td>
+              <td class="text-center">{{ row.quantity }}</td>
+              <td class="text-right">{{ row.unitPriceRM | number:'1.2-2' }}</td>
+              <td class="text-right font-semibold">{{ (row.quantity * row.unitPriceRM) | number:'1.2-2' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty-msg">
+                Select at least one invoice above to view itemized laboratory charges.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 3. Bottom Split: Payment Methods Panel (Left) + Amount Summary Grid (Right) -->
+    <div class="bottom-billing-grid">
+      <!-- Payment Methods Panel Component (Text-Only Checklist Buttons) -->
+      <div class="methods-panel">
+        <div class="sec-label">PAYMENT METHODS</div>
+        <div class="method-btn-list">
+          <button
+            type="button"
+            class="method-choice-btn"
+            [class.active-method]="paymentMethod === 'epg'"
+            (click)="selectPaymentMethod('epg')">
+            <span class="check-indicator">{{ paymentMethod === 'epg' ? '☑' : '☐' }}</span>
+            <span>LGM ePG Gateway</span>
+          </button>
+
+          <button
+            type="button"
+            class="method-choice-btn"
+            [class.active-method]="paymentMethod === 'bank_transfer'"
+            (click)="selectPaymentMethod('bank_transfer')">
+            <span class="check-indicator">{{ paymentMethod === 'bank_transfer' ? '☑' : '☐' }}</span>
+            <span>Bank Transfer</span>
+          </button>
+        </div>
+
+        @if (paymentMethod === 'epg') {
+          <div class="method-info-box">
+            You will be redirected to the official secure <strong>LGM e-Payment Gateway (ePG)</strong> portal to complete online FPX / card payment.
+          </div>
+        } @else {
+          <div class="bank-upload-box">
+            <div class="bank-note">
+              Upload your EFT / Bank Transfer payment details below. Transaction requires payment confirmation by <strong>UKA</strong>.
+            </div>
+            <div class="upload-fields">
+              <input
+                type="text"
+                [(ngModel)]="bankTransferDetails.referenceNo"
+                placeholder="Transaction / Bank Reference No." />
+              <input
+                type="date"
+                [(ngModel)]="bankTransferDetails.paymentDate" />
+            </div>
+            <label class="slip-upload-label">
+              📎 Upload Payment Slip / Receipt (PDF, JPG, PNG)
+              <input type="file" accept=".pdf,image/*" (change)="onReceiptSelected($event)" hidden />
+            </label>
+            @if (bankTransferDetails.receiptFileName) {
+              <div class="uploaded-file">Selected file: {{ bankTransferDetails.receiptFileName }}</div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Amount Summary Grid Component -->
+      <div class="amount-summary-card">
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <strong>RM {{ subtotalRM | number:'1.2-2' }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>SST / Tax (8%)</span>
+          <strong>RM {{ sstAmountRM | number:'1.2-2' }}</strong>
+        </div>
+        <div class="summary-total-highlight">
+          <span>Total Amount Due (RM)</span>
+          <span class="due-figure">RM {{ totalAmountDueRM | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert-error">{{ errorMessage }}</div>
+    }
+
+    @if (toastMessage) {
+      <div class="alert-success">✓ {{ toastMessage }}</div>
+    }
+
+    <!-- 4. Footer Action Buttons Component -->
+    <div class="pay-footer-actions">
+      <button type="button" class="btn-cancel-gray" (click)="cancelBilling()">
+        Cancel
+      </button>
+      <button type="button" class="btn-proceed-orange" (click)="proceedToPay()">
+        Proceed to Pay
+      </button>
+    </div>
+  </div>
+</div>

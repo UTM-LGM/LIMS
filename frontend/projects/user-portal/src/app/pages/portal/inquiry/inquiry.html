@@ -1,155 +1,315 @@
-<div class="inquiry-wrapper">
-  <!-- Kad 1: Select Services -->
-  <section class="panel-card">
-    <div class="panel-label">SELECT SERVICES</div>
-    <div class="service-tabs">
-      @for (srv of services; track srv) {
-        <button 
-          type="button" 
-          class="service-pill" 
-          [class.active]="selectedService === srv"
-          (click)="selectService(srv)">
-          {{ srv }}
-        </button>
-      }
-    </div>
-  </section>
-
-  <!-- Kad 2: Sample Type / Test Item Type -->
-  <section class="panel-card">
-    <div class="panel-label">SAMPLE TYPE</div>
-    <div class="sample-row">
-      <select [(ngModel)]="selectedSampleType" class="sample-select">
-        @for (st of sampleTypes; track st) {
-          <option [value]="st">{{ st }}</option>
+@if (!isReviewMode) {
+  <!-- =========================================================
+       SKRIN 5.1 : INQUIRY / GET QUOTE (MAIN PAGE)
+       ========================================================= -->
+  <div class="inquiry-wrapper">
+    <!-- Select Services -->
+    <section class="panel-card">
+      <div class="panel-label">SELECT SERVICES</div>
+      <div class="service-tabs">
+        @for (srv of services; track srv) {
+          <button 
+            type="button" 
+            class="service-pill" 
+            [class.active]="selectedService === srv"
+            (click)="selectService(srv)">
+            {{ srv }}
+          </button>
         }
-      </select>
-    </div>
-  </section>
+      </div>
+    </section>
 
-  <!-- Kad 3: Parameter & Calculation Table -->
-  <section class="panel-card">
-    <div class="table-responsive">
-      <table class="param-table">
+    <!-- Sample Type / Test Item Type -->
+    <section class="panel-card">
+      <div class="panel-label">SAMPLE TYPE</div>
+      <div class="sample-row">
+        <select [(ngModel)]="selectedSampleType" class="sample-select">
+          @for (st of sampleTypes; track st) {
+            <option [value]="st">{{ st }}</option>
+          }
+        </select>
+      </div>
+    </section>
+
+    <!-- Parameter & Calculation Table -->
+    <section class="panel-card">
+      <div class="table-responsive">
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>PARAMETER</th>
+              <th>TEST METHOD</th>
+              <th class="text-right">CHARGE ({{ currencyLabel }})</th>
+              <th class="text-center" style="width: 90px;">QTY</th>
+              <th class="text-right">SUBTOTAL ({{ currencyLabel }})</th>
+              <th class="text-center" style="width: 75px;">DELETE</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of inquiryRows; track $index) {
+              <tr>
+                <td class="font-medium">{{ row.parameter }}</td>
+                <td class="text-muted">{{ row.testMethod }}</td>
+                <td class="text-right">
+                  {{ (isOverseasUser ? row.chargeUSD : row.chargeRM) | number:'1.2-2' }}
+                </td>
+                <td class="text-center">
+                  <input 
+                    type="number" 
+                    [(ngModel)]="row.qty" 
+                    min="1" 
+                    max="99" 
+                    class="qty-input" />
+                </td>
+                <td class="text-right font-semibold">
+                  {{ ((isOverseasUser ? row.chargeUSD : row.chargeRM) * row.qty) | number:'1.2-2' }}
+                </td>
+                <td class="text-center">
+                  <button type="button" class="btn-delete-row" (click)="removeRow($index)" title="Remove item">✕</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-row">
+                  No test parameters selected yet. Click <strong>+ Add Item</strong> below to choose from MRB test catalog.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-actions">
+        <button type="button" class="btn-add-item" (click)="openLookupModal()">
+          + Add Item
+        </button>
+      </div>
+    </section>
+
+    <!-- Additional Section (Others) -->
+    <section class="panel-card">
+      <div class="others-header">
+        <span class="panel-label" style="margin-bottom: 0;">OTHERS : PLEASE SPECIFY</span>
+        <span 
+          class="guidance-icon" 
+          title="For parameter is not within scope, please specify and attached image if needed">
+          ?
+        </span>
+      </div>
+      <textarea 
+        [(ngModel)]="othersSpecify" 
+        rows="2" 
+        class="others-input"
+        placeholder="Type parameters outside of scope here..."></textarea>
+
+      <div class="attachment-row">
+        <label class="file-upload-btn">
+          📎 Attach Reference Image / Spec
+          <input type="file" accept="image/*,.pdf" (change)="onFileSelected($event)" hidden />
+        </label>
+        @if (selectedFileName) {
+          <span class="file-name">{{ selectedFileName }}</span>
+        }
+      </div>
+    </section>
+
+    <!-- Summary & Action Buttons (Footer Area) -->
+    <section class="summary-bar">
+      <div class="total-display-box">
+        <div class="total-label">TOTAL CHARGE</div>
+        <div class="total-amount">
+          {{ currencyLabel }} {{ subtotalItems | number:'1.2-2' }}
+        </div>
+      </div>
+
+      <div class="footer-right-controls">
+        <label class="overseas-toggle">
+          <input type="checkbox" [(ngModel)]="isOverseasUser" />
+          <span>Overseas Registered User (USD Pricing)</span>
+        </label>
+
+        <div class="action-buttons">
+          <button 
+            type="button" 
+            class="btn-send-inquiry" 
+            [disabled]="!isOutOfScope"
+            (click)="sendInquiry()">
+            Send Inquiry
+          </button>
+          <button 
+            type="button" 
+            class="btn-get-quote" 
+            [disabled]="!isWithinScope"
+            (click)="getQuote()">
+            Get Quote
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+} @else {
+  <!-- =========================================================
+       SKRIN 5.1.2 : INQUIRY / GET QUOTE (REVIEW)
+       ========================================================= -->
+  <div class="review-card">
+    <!-- Top Header & Back Button -->
+    <div class="review-header">
+      <div class="review-title">
+        <span class="title-icon">📄</span>
+        <h2>Inquiry / Get Quote (Review)</h2>
+      </div>
+      <button type="button" class="btn-back-params" (click)="backToParameters()">
+        ← Change Parameters
+      </button>
+    </div>
+
+    <!-- Customer Information Form Component -->
+    <div class="review-form-grid">
+      <div class="review-col">
+        <div class="r-field">
+          <label>ATTN:</label>
+          <input type="text" [(ngModel)]="quoteCustomer.attn" placeholder="Contact person name" />
+        </div>
+
+        <div class="r-field">
+          <div class="address-label-row">
+            <label>ADDRESS:</label>
+            <label class="profile-check">
+              <input 
+                type="checkbox" 
+                [(ngModel)]="quoteCustomer.useProfileAddress" 
+                (change)="toggleProfileAddress()" />
+              <span>Check if using registered profile address</span>
+            </label>
+          </div>
+          <div class="address-lines">
+            <input type="text" [(ngModel)]="quoteCustomer.addressLine1" placeholder="Line 1" />
+            <input type="text" [(ngModel)]="quoteCustomer.addressLine2" placeholder="Line 2" />
+            <input type="text" [(ngModel)]="quoteCustomer.addressLine3" placeholder="Line 3" />
+            <input type="text" [(ngModel)]="quoteCustomer.addressLine4" placeholder="Line 4" />
+          </div>
+        </div>
+      </div>
+
+      <div class="review-col">
+        <div class="r-field">
+          <label>EMAIL:</label>
+          <input type="email" [(ngModel)]="quoteCustomer.email" placeholder="customer@company.com" />
+        </div>
+
+        <div class="r-field">
+          <label>TELEPHONE:</label>
+          <input type="tel" [(ngModel)]="quoteCustomer.telephone" placeholder="+60 12-345 6789" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Quotation Data Grid Component -->
+    <div class="quote-grid-wrap">
+      <table class="quote-table">
         <thead>
           <tr>
             <th>PARAMETER</th>
             <th>TEST METHOD</th>
-            <th class="text-right">CHARGE (RM)</th>
-            <th class="text-center" style="width: 90px;">QTY</th>
-            <th class="text-right">SUBTOTAL (RM)</th>
-            <th class="text-center" style="width: 75px;">DELETE</th>
+            <th class="text-right">PRICE ({{ currencyLabel }})</th>
+            <th class="text-center" style="width: 100px;">QUANTITY</th>
           </tr>
         </thead>
         <tbody>
-          @for (row of inquiryRows; track $index) {
+          @for (item of inquiryRows; track $index) {
             <tr>
-              <td class="font-medium">{{ row.parameter }}</td>
-              <td class="text-muted">{{ row.testMethod }}</td>
-              <td class="text-right">{{ row.charge | number:'1.2-2' }}</td>
-              <td class="text-center">
-                <input 
-                  type="number" 
-                  [(ngModel)]="row.qty" 
-                  min="1" 
-                  max="99" 
-                  class="qty-input" />
+              <td class="font-semibold">{{ item.parameter }}</td>
+              <td class="text-muted">{{ item.testMethod }}</td>
+              <td class="text-right font-medium">
+                {{ currencyLabel }} {{ (isOverseasUser ? item.chargeUSD : item.chargeRM) | number:'1.2-2' }}
               </td>
-              <td class="text-right font-semibold">{{ (row.charge * row.qty) | number:'1.2-2' }}</td>
-              <td class="text-center">
-                <button type="button" class="btn-delete-row" (click)="removeRow($index)" title="Remove item">✕</button>
-              </td>
+              <td class="text-center">{{ item.qty }}</td>
             </tr>
-          } @empty {
+          }
+
+          <!-- Additional Charges Row: Hanya untuk Overseas Customer (USD) -->
+          @if (isOverseasUser) {
             <tr>
-              <td colspan="6" class="empty-row">
-                No test parameters selected yet. Click <strong>+ Add Item</strong> below to choose from MRB test catalog.
-              </td>
+              <td class="font-semibold">Handling charge</td>
+              <td class="font-medium">Service Fee</td>
+              <td class="text-right font-medium">USD {{ handlingChargeUSD | number:'1.2-2' }}</td>
+              <td class="text-center">1</td>
             </tr>
           }
         </tbody>
       </table>
+
+      <!-- Notes & Summary Component -->
+      <div class="notes-summary-row">
+        <div class="tech-notes">
+          <strong>NOTES :</strong>
+          <div>1) Minimum sample required : 6pcs</div>
+          <div>2) Lead time : 14 Working Days</div>
+        </div>
+
+        <div class="totals-block">
+          <div class="sub-total-line">
+            <span>Total ({{ currencyLabel }}) :</span>
+            <strong>{{ subtotalItems | number:'1.2-2' }}</strong>
+          </div>
+          <div class="grand-total-line">
+            <span>Grand Total ({{ currencyLabel }}) : {{ grandTotal | number:'1.2-2' }}</span>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="table-actions">
-      <button type="button" class="btn-add-item" (click)="openLookupModal()">
-        + Add Item
+    <!-- Terms & Agreement Component -->
+    <div class="terms-panel">
+      <strong>Terms & Conditions</strong>
+      <div>1) All payments must be completed in accordance with the standard clauses of the MRB/BKP financial portal.</div>
+      <div>2) Physical samples must be submitted within 7 working days after registration is completed.</div>
+    </div>
+
+    <label class="agree-checkbox-row">
+      <input type="checkbox" [(ngModel)]="termsAgreed" />
+      <span>I hereby agree with the terms & conditions</span>
+    </label>
+
+    <!-- Footer Action Buttons Component -->
+    <div class="review-footer-actions">
+      <button 
+        type="button" 
+        class="btn-agree-proceed" 
+        [disabled]="!termsAgreed"
+        (click)="agreeAndProceed()">
+        <span class="check-badge">✓</span> Agree and Proceed with Sample registration
       </button>
-    </div>
-  </section>
 
-  <!-- Kad 4: Additional Section (Others) -->
-  <section class="panel-card">
-    <div class="others-header">
-      <span class="panel-label" style="margin-bottom: 0;">OTHERS : PLEASE SPECIFY</span>
-      <span 
-        class="guidance-icon" 
-        title="For parameter is not within scope, please specify and attached image if needed">
-        ?
-      </span>
-    </div>
-    <textarea 
-      [(ngModel)]="othersSpecify" 
-      rows="2" 
-      class="others-input"
-      placeholder="Type parameters outside of scope here..."></textarea>
-
-    <div class="attachment-row">
-      <label class="file-upload-btn">
-        📎 Attach Reference Image / Spec
-        <input type="file" accept="image/*,.pdf" (change)="onFileSelected($event)" hidden />
-      </label>
-      @if (selectedFileName) {
-        <span class="file-name">{{ selectedFileName }}</span>
-      }
-    </div>
-  </section>
-
-  <!-- Kad 5: Summary & Action Buttons (Footer Area) -->
-  <section class="summary-bar">
-    <div class="total-display-box">
-      <div class="total-label">TOTAL CHARGE</div>
-      <div class="total-amount">
-        RM {{ totalChargeRM | number:'1.2-2' }}
-        @if (isOverseasUser) {
-          <span class="usd-sub">(USD {{ totalChargeUSD | number:'1.2-2' }})</span>
-        }
-      </div>
-    </div>
-
-    <div class="footer-right-controls">
-      <label class="overseas-toggle">
-        <input type="checkbox" [(ngModel)]="isOverseasUser" />
-        <span>Overseas User (Show USD)</span>
-      </label>
-
-      <div class="action-buttons">
+      <div class="secondary-doc-btns">
         <button 
           type="button" 
-          class="btn-send-inquiry" 
-          [disabled]="!isOutOfScope"
-          (click)="sendInquiry()">
-          Send Inquiry
+          class="btn-doc-action" 
+          [disabled]="!isQuoteAccepted"
+          (click)="printQuotation()"
+          title="Enabled after clicking Agree and Proceed">
+          🖨️ Print
         </button>
         <button 
           type="button" 
-          class="btn-get-quote" 
-          [disabled]="!isWithinScope"
-          (click)="getQuote()">
-          Get Quote
+          class="btn-doc-action" 
+          (click)="emailQuotation()">
+          ✉️ Email
         </button>
       </div>
     </div>
-  </section>
+  </div>
+}
 
-  @if (toastMessage) {
-    <div class="toast-banner">
-      ✓ {{ toastMessage }}
-    </div>
-  }
-</div>
+@if (toastMessage) {
+  <div class="toast-banner" style="margin-top: 1rem;">
+    ✓ {{ toastMessage }}
+  </div>
+}
 
-<!-- 5.1.1 Modal Pop-up: Item Lookup (Test Parameter, Test Method Lookup) -->
+<!-- =========================================================
+     MODAL 5.1.1 : ITEM LOOKUP
+     ========================================================= -->
 @if (isLookupOpen) {
   <div class="modal-backdrop" (click)="closeLookupModal()">
     <div class="lookup-modal" (click)="$event.stopPropagation()">
@@ -159,30 +319,25 @@
       </div>
 
       <div class="modal-body">
-        <!-- Search Filters Component -->
         <div class="filter-grid">
           <div class="filter-field">
             <label>Test Parameter</label>
-            <input 
-              type="text" 
-              [(ngModel)]="lookupFilter.parameter" 
-              placeholder="e.g. Tensile, Protein..." />
+            <input type="text" [(ngModel)]="lookupFilter.parameter" placeholder="e.g. Extractable protein..." />
           </div>
           <div class="filter-field">
             <label>Sample Type</label>
             <select [(ngModel)]="lookupFilter.sampleType">
               <option value="">All Sample Types</option>
               @for (st of sampleTypes; track st) {
-                <option [value]="st">{{ st }}</option>
+                @if (st !== 'Others') {
+                  <option [value]="st">{{ st }}</option>
+                }
               }
             </select>
           </div>
           <div class="filter-field">
             <label>Test Method</label>
-            <input 
-              type="text" 
-              [(ngModel)]="lookupFilter.testMethod" 
-              placeholder="e.g. ASTM D412, ISO..." />
+            <input type="text" [(ngModel)]="lookupFilter.testMethod" placeholder="e.g. ASTM D5712..." />
           </div>
         </div>
 
@@ -192,7 +347,6 @@
           <button type="button" class="btn-modal-secondary" (click)="resetLookupFilters()">Reset</button>
         </div>
 
-        <!-- Data Grid / Table Component -->
         <div class="lookup-table-wrap">
           <table class="lookup-table">
             <thead>
@@ -201,7 +355,7 @@
                 <th>Test Parameter</th>
                 <th>Test Method</th>
                 <th>Sample Type</th>
-                <th class="text-right">Charge (RM)</th>
+                <th class="text-right">Price ({{ currencyLabel }})</th>
               </tr>
             </thead>
             <tbody>
@@ -213,7 +367,9 @@
                   <td>{{ item.parameter }}</td>
                   <td>{{ item.testMethod }}</td>
                   <td>{{ item.sampleType }}</td>
-                  <td class="text-right">{{ item.charge | number:'1.2-2' }}</td>
+                  <td class="text-right">
+                    {{ (isOverseasUser ? item.chargeUSD : item.chargeRM) | number:'1.2-2' }}
+                  </td>
                 </tr>
               } @empty {
                 <tr>
@@ -224,12 +380,11 @@
           </table>
         </div>
 
-        <!-- Status Component & Pagination -->
         <div class="lookup-footer">
           <div class="pagination-controls">
             <button type="button" disabled>|<</button>
             <button type="button" disabled><</button>
-            <span>Page <strong>1</strong> of 1</span>
+            <span>Page <input type="text" value="1" class="page-num-box" readonly /> of 1</span>
             <button type="button" disabled>></button>
             <button type="button" disabled>>|</button>
             <button type="button" (click)="searchCatalog()" title="Refresh">↻</button>
@@ -242,3 +397,175 @@
     </div>
   </div>
 }
+
+<!-- =========================================================
+     5.1.3 : OFFICIAL QUOTATION TEMPLATE (PRINT / PDF VIEW)
+     ========================================================= -->
+<div class="official-quotation-print">
+  <!-- PAGE 1 -->
+  <div class="qt-page">
+    <h1 class="qt-main-title">QUOTATION</h1>
+
+    <!-- Header Info Table -->
+    <table class="qt-meta-table">
+      <tr>
+        <td class="qt-label" style="width: 14%;">To</td>
+        <td style="width: 44%;">{{ quoteCustomer.attn || 'Ms. Xena Schoubben' }}</td>
+        <td class="qt-label" style="width: 18%;">Quotation No.</td>
+        <td style="width: 24%;">: {{ quotationNo }}</td>
+      </tr>
+      <tr>
+        <td class="qt-label" style="vertical-align: top;">Company</td>
+        <td>
+          <div>{{ companyName }}</div>
+          <div>{{ quoteCustomer.addressLine1 || 'Chez BEGIN TO WORK -,' }}</div>
+          <div>{{ quoteCustomer.addressLine2 || '1 Avenue des Beguines – BP 68441' }}</div>
+          <div>{{ quoteCustomer.addressLine3 || '95800, CERGY PONTOISE CEDEX' }}</div>
+          <div>{{ quoteCustomer.addressLine4 || 'France' }}</div>
+          <div>{{ vatNo }}</div>
+        </td>
+        <td class="qt-label" style="vertical-align: top;">Date</td>
+        <td style="vertical-align: top;">: {{ quotationDate }}</td>
+      </tr>
+      <tr>
+        <td class="qt-label">Email</td>
+        <td>{{ quoteCustomer.email || 'xana.schoubben@ansell.com' }}</td>
+        <td class="qt-label">Testing term</td>
+        <td>{{ testingTerm }}</td>
+      </tr>
+      <tr>
+        <td class="qt-label">Tel No.</td>
+        <td>{{ quoteCustomer.telephone || '+32474567874' }}</td>
+        <td class="qt-label">Customer ref.</td>
+        <td>: {{ customerRef }}</td>
+      </tr>
+    </table>
+
+    <p class="qt-salutation">Dear valued customer,</p>
+    <p class="qt-intro">We are pleased to quote you for the following testing services at the stated rate.</p>
+
+    <!-- Testing Items Table -->
+    <table class="qt-items-table">
+      <thead>
+        <tr>
+          <th style="width: 6%;">No</th>
+          <th style="width: 38%;">Testing</th>
+          <th style="width: 20%;">Test Method</th>
+          <th style="width: 13%;">Test Price ({{ currencyLabel }})</th>
+          <th style="width: 10%;">Quantity</th>
+          <th style="width: 13%;">Price ({{ currencyLabel }})</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of inquiryRows; track $index) {
+          <tr>
+            <td class="text-center">{{ $index + 1 }}</td>
+            <td><strong>{{ item.parameter }}</strong></td>
+            <td class="text-center">{{ item.testMethod }}</td>
+            <td class="text-right">{{ (isOverseasUser ? item.chargeUSD : item.chargeRM) | number:'1.2-2' }}</td>
+            <td class="text-center">{{ item.qty }}</td>
+            <td class="text-right">{{ ((isOverseasUser ? item.chargeUSD : item.chargeRM) * item.qty) | number:'1.2-2' }}</td>
+          </tr>
+        }
+        <tr>
+          <td></td>
+          <td>Total Test Price</td>
+          <td></td>
+          <td></td>
+          <td class="text-center">-</td>
+          <td class="text-right">{{ subtotalItems | number:'1.2-2' }}</td>
+        </tr>
+        @if (isOverseasUser) {
+          <tr>
+            <td></td>
+            <td>Handling Charge</td>
+            <td></td>
+            <td></td>
+            <td class="text-center">-</td>
+            <td class="text-right">{{ handlingChargeUSD | number:'1.2-2' }}</td>
+          </tr>
+        }
+        <tr>
+          <td></td>
+          <td><strong>Total Price</strong></td>
+          <td></td>
+          <td></td>
+          <td class="text-center">-</td>
+          <td class="text-right"><strong>{{ grandTotal | number:'1.2-2' }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Notes -->
+    <div class="qt-section">
+      <div>Note :</div>
+      <ol class="qt-list">
+        <li>Handling charge is levied per transaction irrespective of the number samples or test requested.</li>
+        <li>Minimum sample required: <strong>8 pcs/same side/sample</strong></li>
+        <li>The sample must be free from contamination, placed in a clean container or plastic bag, and clearly labeled</li>
+      </ol>
+    </div>
+
+    <!-- Payment & G-TACR Address -->
+    <p class="qt-para">
+      Payment of testing fees and collection of invoices/receipts/results/reports should be made directly to <strong>G-TAC<sub>R</sub></strong> at the following address:
+    </p>
+
+    <div class="qt-org-block">
+      <strong>GLOBAL TESTING AND CONSULTANCY FOR RUBBER (G-TAC<sub>R</sub>)</strong><br>
+      Bahagian Kualiti dan Perkhidmatan Teknikal (BKPT)<br>
+      Lembaga Getah Malaysia,<br>
+      Sungai Buloh, Selangor.<br>
+      TEL: +603 6735 3500/ +6012 551 5114<br>
+      EMAIL: gtacr@lgm.gov.my
+    </div>
+
+    <p class="qt-para">
+      Payment can be made either by EFT, bank transfer, cheque, bank draft or credit card. Payment by cheque and bank draft should be made in favour of <strong>"Lembaga Getah Malaysia"</strong> and forwarded to the above address. Please refer to ATTACHMENT 1.
+    </p>
+
+    <p class="qt-para">
+      <strong>The test will only be conducted after the confirmation of payment received by Lembaga Getah Malaysia. Please make a payment after receiving an invoice from G-TACR and/or contact the G-TACR office regarding invoices.</strong>
+    </p>
+
+    <p class="qt-para">
+      <strong>Customers are required to submit the payment slip or transaction record to G-TACR via email at gtacr@lgm.gov.my or via WhatsApp at +6012 5515114 as proof of payment. Testing activities will only proceed upon receipt of the payment notification and subsequent verification.</strong>
+    </p>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="qt-page qt-page-break">
+    <div class="qt-section">
+      <strong>Specific terms & conditions</strong>
+      <ol class="qt-list">
+        <li>Testing is to be carried out in Malaysia.</li>
+        <li>The customer prepares and sends the test product. The customer is to bear the cost of sending the test product including shipping, tax chargeable, and any other related cost.</li>
+        <li>Quotation sign-back and/or Purchase Order/Test enquiry letter shall be provided by the customer to the G-TACR office.</li>
+        <li>Quotation validity is <strong>30 days from the date of issuance of this quotation</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="qt-section">
+      <strong>General terms & conditions:</strong>
+      <ol class="qt-list">
+        <li>The date of testing/calibration will be mutually agreed upon by the customer and G-TAC<sub>R</sub>.</li>
+        <li>Test samples may be selected on a worst-case basis if this is permitted by the Regulation or test requirement. A worst-case meeting is recommended.</li>
+        <li>Test/calibration samples to be provided by the customer.</li>
+        <li>Test/calibration samples preparation for testing are to be provided by the customer if not otherwise stated in the ‘Specific Terms and Conditions’.</li>
+        <li>The sample must be free from contamination, placed in a clean container or plastic bag, and clearly labeled.</li>
+        <li>Information documents are required for Certification to be provided before the testing by the customer and shall comply with the specific test requirement. If Applicable.</li>
+        <li>Travel costs will be charged at actual unless there is any other information in the ‘Specific Terms and Conditions’.</li>
+        <li>The above pricing covers 1 test/calibration (test series as applicable) per listed test/calibration item. Re-testing or re-evaluation of Documents based on non-compliance will be charged in addition upon agreement between the client and G-TAC<sub>R</sub>.</li>
+        <li>The above pricing covers 1-time document checking and 1-time review of corrected/amended documents. Necessary Re-evaluation of Documents after the 1<sup>st</sup> review of corrected/amended documents will be charged in addition to an agreement between the client and G-TAC<sub>R</sub>.</li>
+        <li>It is the responsibility of the client to ensure that the testing/verification/validation can be done without waiting time and the necessary project preparations are done according to the requirement.</li>
+        <li>The safety of workers must be thoroughly ensured in or during any manual preparation by the customer.</li>
+        <li>The laboratory shall be responsible for the management of all information obtained or created during the performance of laboratory activities.</li>
+        <li><strong>For international customers</strong>: It is the responsibility of the customer to manage and bear all logistics related to the shipment of test/calibration samples (door-to-door) to the G-TACR facility in Malaysia. G-TACR shall only be responsible for conducting the testing on the samples received and will not be liable for any logistics arrangements, customs clearance, or transportation-related matters.</li>
+      </ol>
+    </div>
+
+    <div class="qt-footer-note">
+      THIS IS A COMPUTER-GENERATED DOCUMENT. NO SIGNATURE IS REQUIRED
+    </div>
+  </div>
+</div>

@@ -1,0 +1,257 @@
+<!-- =========================================================
+     PAPARAN INTERAKTIF SKRIN : 5.2.1 REQUISITION FORM
+     ========================================================= -->
+<div class="req-screen-wrapper">
+  <div class="req-card">
+    <div class="req-top-bar">
+      <div>
+        <h2>Sample Registration — Requisition Form</h2>
+        <p>Complete sample & testing details below, then print the generated Requisition Form to accompany your physical sample submission.</p>
+      </div>
+      <div class="ref-pill">Ref No: <strong>{{ referenceNo }}</strong></div>
+    </div>
+
+    <!-- Section 1: Customer Details -->
+    <div class="section-heading">CUSTOMER DETAILS</div>
+    <div class="customer-grid">
+      <div class="col-left">
+        <div class="field-row">
+          <label>Company</label>
+          <input type="text" [(ngModel)]="form.company" placeholder="Company name" />
+        </div>
+
+        <div class="field-row">
+          <label>Address</label>
+          <div class="addr-stack">
+            <input type="text" [(ngModel)]="form.addressLine1" placeholder="Address Line 1" />
+            <input type="text" [(ngModel)]="form.addressLine2" placeholder="Address Line 2" />
+            <input type="text" [(ngModel)]="form.addressLine3" placeholder="Postcode & City" />
+            <input type="text" [(ngModel)]="form.addressLine4" placeholder="State & Country" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label>Contact Person</label>
+          <input type="text" [(ngModel)]="form.contactPerson" placeholder="Full name" />
+        </div>
+
+        <div class="field-row">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="form.email" placeholder="email@company.com" />
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="field-row">
+          <label>Date</label>
+          <input type="date" [(ngModel)]="form.date" />
+        </div>
+
+        <div class="field-row">
+          <label>Ref / PO No</label>
+          <input type="text" [(ngModel)]="form.refPoNo" placeholder="Purchase Order / Ref No." />
+        </div>
+
+        <div class="field-row">
+          <label>Tel. No</label>
+          <input type="tel" [(ngModel)]="form.telNo" placeholder="Office telephone" />
+        </div>
+
+        <div class="field-row">
+          <label>H/P</label>
+          <input type="tel" [(ngModel)]="form.hpNo" placeholder="Mobile number" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Testing Services Detail -->
+    <div class="section-heading" style="margin-top: 1.5rem;">TESTING SERVICES DETAIL</div>
+
+    <div class="radio-bars">
+      <div class="radio-group-box">
+        <span class="group-title">Type of service :</span>
+        <label class="radio-opt">
+          <input type="radio" name="urgency" value="URGENT" [(ngModel)]="form.serviceUrgency" />
+          <span>URGENT</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="urgency" value="NORMAL" [(ngModel)]="form.serviceUrgency" />
+          <span>NORMAL</span>
+        </label>
+      </div>
+
+      <div class="radio-group-box">
+        <span class="group-title">Type of test :</span>
+        <label class="radio-opt">
+          <input type="radio" name="testType" value="PHYSICAL" [(ngModel)]="form.testType" />
+          <span>PHYSICAL</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="testType" value="CHEMICAL" [(ngModel)]="form.testType" />
+          <span>CHEMICAL</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="testType" value="CALIBRATION" [(ngModel)]="form.testType" />
+          <span>CALIBRATION</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="box-field">
+      <label>Test Parameter / Method:</label>
+      <textarea rows="3" [(ngModel)]="form.testParameterMethod" placeholder="List test parameters and test methods..."></textarea>
+    </div>
+
+    <div class="box-field">
+      <label>Sample Description:</label>
+      <textarea rows="3" [(ngModel)]="form.sampleDescription" placeholder="Describe sample type, batch number, color, quantity..."></textarea>
+      <div class="note-italic">Note: Please use separate sheet if spaces is insufficient</div>
+    </div>
+
+    <!-- Reference No & Barcode Footer -->
+    <div class="ref-barcode-strip">
+      <div class="ref-left">
+        <div class="ref-title">No. Rujukan / Reference No:</div>
+        <div class="ref-value">{{ referenceNo }}</div>
+      </div>
+      <div class="barcode-box">
+        <div class="barcode-bars"></div>
+        <div class="barcode-text">{{ referenceNo }}</div>
+      </div>
+    </div>
+
+    <div class="legal-small">
+      <div>* THIS IS A COMPUTER-GENERATED DOCUMENT. NO SIGNATURE IS REQUIRED</div>
+      <div>* The laboratory shall be responsible for the management of all information obtained or created during the performance of laboratory activities.</div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="req-actions">
+      <button type="button" class="btn-submit-req" (click)="submitRequisition()">
+        ✓ Submit Registration
+      </button>
+      <button type="button" class="btn-print-req" (click)="printRequisition()">
+        🖨️ Print Requisition Form
+      </button>
+    </div>
+
+    @if (toastMessage) {
+      <div class="toast-success">{{ toastMessage }}</div>
+    }
+  </div>
+</div>
+
+<!-- =========================================================
+     TEMPLAT CETAKAN RASMI : 5.2.1 REQUISITION FORM (PRINT VIEW)
+     ========================================================= -->
+<div class="official-req-print">
+  <div class="print-header-row">
+    <div class="logo-left">
+      <div class="mrb-emblem">MRB / LGM</div>
+      <div class="emblem-sub">LEMBAGA GETAH MALAYSIA</div>
+    </div>
+    <div class="form-main-title">REQUISITION FORM</div>
+    <div class="logo-right">
+      <div class="gtacr-title">G-TAC<sub>R</sub></div>
+      <div class="gtacr-sub">A Service by MRB<br>SAMM 365</div>
+    </div>
+  </div>
+
+  <div class="p-sec-title">CUSTOMER DETAILS</div>
+  <table class="p-details-table">
+    <tr>
+      <td class="p-lbl" style="width: 15%;">Company</td>
+      <td style="width: 2%;">:</td>
+      <td class="p-line" style="width: 43%;">{{ form.company }}</td>
+      <td class="p-lbl" style="width: 12%; padding-left: 14px;">Date</td>
+      <td style="width: 2%;">:</td>
+      <td class="p-line" style="width: 26%;">{{ form.date }}</td>
+    </tr>
+    <tr>
+      <td class="p-lbl">Address</td>
+      <td>:</td>
+      <td class="p-line">{{ form.addressLine1 }}</td>
+      <td class="p-lbl" style="padding-left: 14px;">Ref/PO No</td>
+      <td>:</td>
+      <td class="p-line">{{ form.refPoNo }}</td>
+    </tr>
+    <tr>
+      <td></td>
+      <td></td>
+      <td class="p-line">{{ form.addressLine2 }}</td>
+      <td colspan="3"></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td></td>
+      <td class="p-line">{{ form.addressLine3 }}</td>
+      <td colspan="3"></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td></td>
+      <td class="p-line">{{ form.addressLine4 }}</td>
+      <td colspan="3"></td>
+    </tr>
+    <tr>
+      <td class="p-lbl">Contact Person</td>
+      <td>:</td>
+      <td class="p-line">{{ form.contactPerson }}</td>
+      <td class="p-lbl" style="padding-left: 14px;">Tel. No</td>
+      <td>:</td>
+      <td class="p-line">{{ form.telNo }}</td>
+    </tr>
+    <tr>
+      <td class="p-lbl">Email</td>
+      <td>:</td>
+      <td class="p-line">{{ form.email }}</td>
+      <td class="p-lbl" style="padding-left: 14px;">H/P</td>
+      <td>:</td>
+      <td class="p-line">{{ form.hpNo }}</td>
+    </tr>
+  </table>
+
+  <div class="p-sec-title" style="margin-top: 14px;">TESTING SERVICES DETAIL</div>
+  <div class="p-type-row">
+    <div>
+      <strong>Type of service :</strong>
+      <span [class.selected-type]="form.serviceUrgency === 'URGENT'">URGENT</span> /
+      <span [class.selected-type]="form.serviceUrgency === 'NORMAL'">NORMAL</span>
+    </div>
+    <div>
+      <strong>Type of test :</strong>
+      <span [class.selected-type]="form.testType === 'PHYSICAL'">PHYSICAL</span> /
+      <span [class.selected-type]="form.testType === 'CHEMICAL'">CHEMICAL</span> /
+      <span [class.selected-type]="form.testType === 'CALIBRATION'">CALIBRATION</span>
+    </div>
+  </div>
+
+  <div class="p-outline-box">
+    <div class="p-box-lbl">Test Parameter/ Method:</div>
+    <div class="p-box-content">{{ form.testParameterMethod }}</div>
+  </div>
+
+  <div class="p-outline-box">
+    <div class="p-box-lbl">Sample Description:</div>
+    <div class="p-box-content">{{ form.sampleDescription }}</div>
+  </div>
+  <div class="p-note-line">Note: Please use separate sheet if spaces is insufficient</div>
+
+  <table class="p-ref-table">
+    <tr>
+      <td style="width: 66%; vertical-align: top; padding: 6px 8px;">
+        <div style="font-weight: bold; font-size: 9.5pt;">No. Rujukan / Reference No:</div>
+        <div style="font-size: 11pt; margin-top: 6px; font-weight: bold;">{{ referenceNo }}</div>
+      </td>
+      <td style="width: 34%; text-align: center; padding: 6px;">
+        <div class="barcode-bars print-barcode"></div>
+        <div style="font-size: 9pt; font-weight: bold; margin-top: 3px;">{{ referenceNo }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="p-disclaimer">
+    <div>* THIS IS A COMPUTER-GENERATED DOCUMENT. NO SIGNATURE IS REQUIRED</div>
+    <div>* The laboratory shall be responsible for the management of all information obtained or created during the performance of laboratory activities.</div>
+  </div>
+</div>

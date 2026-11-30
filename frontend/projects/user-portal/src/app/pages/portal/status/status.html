@@ -1,0 +1,196 @@
+<div class="status-wrapper">
+  <!-- 1. Header Card: Search Bar + Horizontal Workflow Progress Tracker -->
+  <section class="tracker-card">
+    <div class="tracker-top-row">
+      <div>
+        <h2>Application & Sample Status</h2>
+        <p>Track real-time laboratory lifecycle stages for your registered test items.</p>
+      </div>
+
+      <!-- Registration Number Field & Search Button -->
+      <div class="reg-search-box">
+        <input
+          type="text"
+          [(ngModel)]="registrationSearch"
+          (keyup.enter)="searchByRegistration()"
+          placeholder="Enter Registration No. (e.g. LGM2026-REQ002)" />
+        <button type="button" class="btn-search-reg" (click)="searchByRegistration()">
+          Search
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Tracked Item Indicator -->
+    <div class="tracked-meta-strip">
+      <span>Tracking Reference: <strong>{{ activeTrackedRecord.testItemRefNo }}</strong> ({{ activeTrackedRecord.customerRef }})</span>
+      <span class="status-pill" [class]="getBadgeClass(activeTrackedRecord.currentStatus)">
+        {{ activeTrackedRecord.currentStatus }}
+      </span>
+    </div>
+
+    <!-- Horizontal Progress Stepper -->
+    <div class="stepper-container">
+      @for (stage of workflowStages; track stage; let idx = $index) {
+        <div
+          class="step-item"
+          [class.step-completed]="idx < activeStepIndex"
+          [class.step-active]="idx === activeStepIndex">
+          <div class="step-circle">
+            @if (idx < activeStepIndex) {
+              ✓
+            } @else {
+              {{ idx + 1 }}
+            }
+          </div>
+          <div class="step-label">{{ stage }}</div>
+          @if (idx < workflowStages.length - 1) {
+            <div class="step-connector" [class.connector-done]="idx < activeStepIndex"></div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- 2. Filter & Sort Navigation + Active Test Item Data Grid -->
+  <section class="grid-card">
+    <!-- Module Tab-Based Filter Menu + Dropdown + Real-Time Refresh -->
+    <div class="filter-toolbar">
+      <div class="stage-tabs">
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active-tab]="selectedStageFilter === 'All'"
+          (click)="setStageFilter('All')">
+          All ({{ records.length }})
+        </button>
+        @for (stage of workflowStages; track stage) {
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active-tab]="selectedStageFilter === stage"
+            (click)="setStageFilter(stage)">
+            {{ stage }}
+          </button>
+        }
+      </div>
+
+      <div class="sync-controls">
+        <select [(ngModel)]="selectedStageFilter" class="stage-dropdown" aria-label="Filter by status stage">
+          <option value="All">All Status Stages</option>
+          @for (stage of workflowStages; track stage) {
+            <option [value]="stage">{{ stage }}</option>
+          }
+        </select>
+
+        <button type="button" class="btn-refresh-live" (click)="refreshLiveStatus()">
+          <span [class.spin-icon]="isRefreshing">↻</span> Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="live-sync-bar">
+      <span class="live-dot"></span>
+      <span>Live Synchronized — Last updated: <strong>{{ lastSyncTime }}</strong> (Click any row to view progress stepper above)</span>
+    </div>
+
+    <!-- Active Test Item Data Grid Component -->
+    <div class="table-responsive">
+      <table class="status-table">
+        <thead>
+          <tr>
+            <th>TEST ITEM REFERENCE NO.</th>
+            <th>CUSTOMER REFERENCE</th>
+            <th>SAMPLE & TEST SCOPE</th>
+            <th>CURRENT STATUS</th>
+            <th>LAST UPDATED TIMESTAMP</th>
+            <th class="text-center">COMPLETED REPORT</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rec of filteredRecords; track rec.testItemRefNo) {
+            <tr
+              [class.selected-tracker-row]="activeTrackedRecord.testItemRefNo === rec.testItemRefNo"
+              (click)="selectRecordForTracker(rec)">
+              <td class="font-bold text-navy">{{ rec.testItemRefNo }}</td>
+              <td class="font-medium">{{ rec.customerRef }}</td>
+              <td>
+                <div class="font-semibold">{{ rec.sampleType }}</div>
+                <div class="scope-sub">{{ rec.parameterSummary }}</div>
+              </td>
+              <td>
+                <span class="status-pill" [class]="getBadgeClass(rec.currentStatus)">
+                  {{ rec.currentStatus }}
+                </span>
+              </td>
+              <td class="text-muted timestamp-col">{{ rec.lastUpdated }}</td>
+              <td class="text-center">
+                @if (rec.currentStatus === 'Report Issued') {
+                  <button
+                    type="button"
+                    class="btn-view-report"
+                    (click)="openReportViewer(rec, $event)">
+                    📄 View Report
+                  </button>
+                } @else {
+                  <span class="pending-dash">—</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty-row">
+                No test item records found matching your search or filter criteria.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- =========================================================
+     COMPLETED REPORT VIEWER MODAL
+     ========================================================= -->
+@if (viewingReportRecord) {
+  <div class="modal-backdrop" (click)="closeReportViewer()">
+    <div class="report-modal" (click)="$event.stopPropagation()">
+      <div class="report-modal-header">
+        <h3>Official Laboratory Test Report — {{ viewingReportRecord.reportNo }}</h3>
+        <button type="button" class="btn-close-x" (click)="closeReportViewer()">✕</button>
+      </div>
+
+      <div class="report-modal-body">
+        <div class="cert-banner">
+          <div>
+            <strong>MALAYSIAN RUBBER BOARD (MRB) — G-TAC<sub>R</sub></strong>
+            <div>ISO/IEC 17025 Accredited Testing Laboratory (SAMM 365)</div>
+          </div>
+          <div class="cert-id">Report No: {{ viewingReportRecord.reportNo }}</div>
+        </div>
+
+        <table class="cert-meta">
+          <tr>
+            <td><strong>Test Item Ref No:</strong> {{ viewingReportRecord.testItemRefNo }}</td>
+            <td><strong>Customer Ref:</strong> {{ viewingReportRecord.customerRef }}</td>
+          </tr>
+          <tr>
+            <td><strong>Sample Type:</strong> {{ viewingReportRecord.sampleType }}</td>
+            <td><strong>Date Issued:</strong> {{ viewingReportRecord.lastUpdated }}</td>
+          </tr>
+        </table>
+
+        <div class="cert-result-box">
+          <div class="cert-sec-title">TEST PARAMETER & CERTIFIED RESULT SUMMARY</div>
+          <p>{{ viewingReportRecord.parameterSummary }}</p>
+          <div class="verified-stamp">✓ VERIFIED & APPROVED BY MRB TECHNICAL SIGNATORY</div>
+        </div>
+
+        <div class="report-modal-actions">
+          <button type="button" class="btn-close-secondary" (click)="closeReportViewer()">Close</button>
+          <button type="button" class="btn-print-cert" (click)="printCertificate()">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
