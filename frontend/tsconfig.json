@@ -41,6 +41,12 @@
     },
     {
       "path": "./projects/shared-ui/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/lab-portal/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/lab-portal/tsconfig.spec.json"
     }
   ]
 }

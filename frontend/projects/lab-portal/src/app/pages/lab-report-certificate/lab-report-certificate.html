@@ -1,0 +1,227 @@
+<div class="lab-rep-wrapper">
+  @if (errorMessage) {
+    <div class="alert-err">⚠️ {{ errorMessage }}</div>
+  }
+  @if (toastMessage) {
+    <div class="alert-ok">✓ {{ toastMessage }}</div>
+  }
+
+  <!-- 1. COMPLETED ASSIGNMENT TABLE WITH DETAILS -->
+  <section class="panel-card">
+    <div class="sec-head">
+      <h2>Completed Assignment Table (Reporting & Signatory Verification)</h2>
+      <p>Select a sample row below to prepare the report/certificate (Supervisor) or verify with digital signature (Signatory/Manager).</p>
+    </div>
+
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th style="width: 38px;">SEL</th>
+            <th>REGISTRATION NO.</th>
+            <th>REPORT / CERT REF NO.</th>
+            <th>DATE COMPLETED</th>
+            <th>ASSIGNMENT DATE</th>
+            <th>TOTAL LEAD TIME</th>
+            <th>OPERATOR NAME</th>
+            <th>SUPPORTING DOC</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of items; track row.reportCertRefNo) {
+            <tr [class.row-sel]="activeItem.reportCertRefNo === row.reportCertRefNo" (click)="selectRow(row)">
+              <td><input type="checkbox" [checked]="activeItem.reportCertRefNo === row.reportCertRefNo" /></td>
+              <td class="font-bold text-navy">{{ row.registrationNo }}</td>
+              <td class="font-semibold">{{ row.reportCertRefNo }}</td>
+              <td>{{ row.dateCompleted }}</td>
+              <td>{{ row.serviceAssignmentDate }}</td>
+              <td>{{ row.totalLeadTime }}</td>
+              <td>{{ row.operatorName }}</td>
+              <td>
+                <button type="button" class="btn-doc-view" (click)="selectRow(row); showRequisitionModal = true; $event.stopPropagation()">
+                  📄 View Form
+                </button>
+              </td>
+              <td>
+                @if (row.finalSubmitted) {
+                  <span class="st-badge st-issued">Report Issued</span>
+                } @else if (row.digitalSignatureApplied) {
+                  <span class="st-badge st-signed">Digitally Signed</span>
+                } @else if (row.supervisorUpdated) {
+                  <span class="st-badge st-sup">Pending Signatory</span>
+                } @else {
+                  <span class="st-badge st-draft">Drafting Report</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. SUPERVISOR - REPORTING TASK -->
+  <section class="panel-card">
+    <div class="role-header-bar">
+      <span class="role-tag role-sup">SUPERVISOR — REPORTING TASK</span>
+      <span>Selected Ref: <strong>{{ activeItem.reportCertRefNo }}</strong></span>
+    </div>
+
+    <div class="sup-grid">
+      <!-- File Attachment Field - Manually Upload (Add / Delete) -->
+      <div class="task-subbox">
+        <label class="box-lbl">File Attachment Field — Manually Upload Report/Certificate:</label>
+        <div class="upload-ctrl-row">
+          <label class="btn-add-file">
+            + Add File
+            <input type="file" (change)="onAddManualReportFile($event)" hidden />
+          </label>
+        </div>
+
+        <div class="file-chips">
+          @for (f of activeItem.uploadedFiles; track $index) {
+            <div class="file-chip">
+              <span>📎 {{ f }}</span>
+              <button type="button" class="btn-del-file" (click)="deleteUploadedFile($index)">Delete</button>
+            </div>
+          } @empty {
+            <div class="sub-txt">No manual file uploaded yet.</div>
+          }
+        </div>
+      </div>
+
+      <!-- Generate Report Field & Selection of Test Report Template -->
+      <div class="task-subbox">
+        <label class="box-lbl">Selection of Test Report Template Field:</label>
+        <select [(ngModel)]="activeItem.selectedTemplate" class="tpl-select">
+          @for (tpl of reportTemplates; track tpl) {
+            <option [value]="tpl">{{ tpl }}</option>
+          }
+        </select>
+
+        <div class="gen-row">
+          <button type="button" class="btn-gen-rep" (click)="generateSystemReport()">
+            ⚙️ Generate Report (Retrieve System Data)
+          </button>
+          @if (activeItem.generatedDraftReady) {
+            <span class="ready-txt">✓ Data Populated</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="right-action-row">
+      <button type="button" class="btn-primary-navy" (click)="supervisorUpdateReport()">
+        Update
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. SIGNATORY / MANAGER TASK -->
+  <section class="panel-card">
+    <div class="role-header-bar">
+      <span class="role-tag role-mgr">SIGNATORY / MANAGER TASK</span>
+      <span>Digital Signature & Final Release Approval</span>
+    </div>
+
+    <div class="signatory-grid">
+      <!-- Reporting Verification & Digital Signature -->
+      <div class="task-subbox">
+        <label class="box-lbl">Reporting Verification & Digital Signature:</label>
+        <div class="sig-btn-group">
+          <button type="button" class="btn-outline" (click)="showReportPreviewModal = true">
+            👁️ View Completed Report/Certificate ({{ activeItem.digitalSignatureApplied ? 'With Digital Signature' : 'Without Digital Signature' }})
+          </button>
+
+          <button type="button" class="btn-sign-verify" (click)="applyDigitalSignature()">
+            ✍️ Verified Completed Report (Apply Digital Signature)
+          </button>
+        </div>
+
+        @if (activeItem.digitalSignatureApplied) {
+          <div class="sig-stamp">
+            ✓ Digital Signature Embedded: <strong>DR. AHMAD ZAKI BIN HARUN (Authorized Signatory, MRB)</strong>
+          </div>
+        }
+      </div>
+
+      <!-- On-Hold / Rejection Request -->
+      <div class="task-subbox">
+        <label class="box-lbl">On-Hold / Rejection Request — View Reason / Remarks Field:</label>
+        <textarea
+          rows="2"
+          [(ngModel)]="activeItem.onHoldOrRejectionReason"
+          placeholder="No on-hold or rejection remarks recorded..."></textarea>
+        <div class="hold-actions">
+          <button
+            type="button"
+            class="btn-accept-hold"
+            [disabled]="!activeItem.onHoldOrRejectionReason.trim()"
+            (click)="acceptHoldOrRejection()">
+            Accepted
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons: Re-Assign, Update, Submit -->
+    <div class="final-action-bar">
+      <button type="button" class="btn-reassign" (click)="reAssignToSupervisor()">
+        ↩️ Re-Assign
+      </button>
+      <button type="button" class="btn-primary-navy" (click)="signatoryUpdateSync()">
+        Update
+      </button>
+      <button
+        type="button"
+        class="btn-final-submit"
+        [disabled]="!canFinalSubmit"
+        (click)="finalSubmitReport()">
+        Submit (Final — Issue Report)
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Modal View Requisition Form / Supporting Document -->
+@if (showRequisitionModal) {
+  <div class="modal-backdrop" (click)="showRequisitionModal = false">
+    <div class="info-modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Requisition Form & Supporting Document</h3>
+        <button type="button" class="btn-x" (click)="showRequisitionModal = false">✕</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Registration Number:</strong> {{ activeItem.registrationNo }}</p>
+        <p><strong>Report/Certificate Ref:</strong> {{ activeItem.reportCertRefNo }}</p>
+        <p><strong>Attached Document:</strong> {{ activeItem.requisitionDocName }}</p>
+        <p><strong>Operator Assigned:</strong> {{ activeItem.operatorName }}</p>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal View Completed Report (With / Without Digital Signature) -->
+@if (showReportPreviewModal) {
+  <div class="modal-backdrop" (click)="showReportPreviewModal = false">
+    <div class="info-modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Report Preview — {{ activeItem.reportCertRefNo }}</h3>
+        <button type="button" class="btn-x" (click)="showReportPreviewModal = false">✕</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Template:</strong> {{ activeItem.selectedTemplate }}</p>
+        <p><strong>Registration No:</strong> {{ activeItem.registrationNo }}</p>
+        <p><strong>Date Completed:</strong> {{ activeItem.dateCompleted }}</p>
+        <div class="sig-preview-box">
+          @if (activeItem.digitalSignatureApplied) {
+            <span class="signed-ok">✍️ DIGITALLY SIGNED BY AUTHORIZED SIGNATORY (MRB / G-TAC<sub>R</sub>)</span>
+          } @else {
+            <span class="unsigned-warn">⚠️ DRAFT PREVIEW — WITHOUT DIGITAL SIGNATURE</span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,231 @@
+<div class="lab-test-wrapper">
+  @if (errorMessage) {
+    <div class="alert-err">⚠️ {{ errorMessage }}</div>
+  }
+  @if (toastMessage) {
+    <div class="alert-ok">✓ {{ toastMessage }}</div>
+  }
+
+  <!-- 1. NEWLY SERVICE ASSIGN TABLE (Status: 'Awaiting Testing Queue') -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Newly Service Assign <span class="queue-pill">Status: Awaiting Testing Queue</span></h2>
+        <p>Select newly assigned tasks and click Accepted to commence laboratory testing/calibration works.</p>
+      </div>
+      <button type="button" class="btn-accept-queue" (click)="acceptNewlyAssigned()">
+        ✓ Accepted
+      </button>
+    </div>
+
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th style="width: 38px;">SEL</th>
+            <th>REGISTRATION NO.</th>
+            <th>REPORT / CERT REF NO.</th>
+            <th>TYPE OF TESTING</th>
+            <th>TEST ITEM DESCRIPTION</th>
+            <th>DATE DISTRIBUTED</th>
+            <th>ASSIGNMENT DATE</th>
+            <th>URGENCY</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of newlyAssignedList; track item.reportCertRefNo) {
+            <tr [class.row-sel]="item.selected">
+              <td><input type="checkbox" [(ngModel)]="item.selected" /></td>
+              <td class="font-bold text-navy">{{ item.registrationNo }}</td>
+              <td class="font-semibold">{{ item.reportCertRefNo }}</td>
+              <td>{{ item.typeOfTesting }}</td>
+              <td class="sub-txt">{{ item.testItemDescription }}</td>
+              <td>{{ item.dateDistributed }}</td>
+              <td>{{ item.assignmentDate }}</td>
+              <td>
+                @if (item.isExpressTerm) {
+                  <span class="urgency-express">⚡ EXPRESS TERM</span>
+                } @else {
+                  <span class="urgency-std">Standard</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="empty-cell">No pending assignments in Awaiting Testing Queue.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. ACTIVE SERVICE ASSIGNED TABLE (Status: 'Testing in Progress') -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Active Service Assigned <span class="progress-pill">Status: Testing in Progress</span></h2>
+        <p>Record analysis start/complete dates, on-hold dates, cancellations, remarks, and raw data attachments.</p>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th style="width: 38px;">SEL</th>
+            <th>REGISTRATION NO.</th>
+            <th>REPORT / CERT REF NO.</th>
+            <th>TYPE OF TESTING</th>
+            <th>TEST ITEM DESCRIPTION</th>
+            <th>DATE DISTRIBUTED</th>
+            <th>ASSIGNMENT DATE</th>
+            <th>URGENCY</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (act of activeAssignedList; track act.reportCertRefNo) {
+            <tr
+              [class.row-sel]="selectedActiveTask?.reportCertRefNo === act.reportCertRefNo"
+              (click)="act.selected = true">
+              <td><input type="checkbox" [(ngModel)]="act.selected" /></td>
+              <td class="font-bold text-navy">{{ act.registrationNo }}</td>
+              <td class="font-semibold">{{ act.reportCertRefNo }}</td>
+              <td>{{ act.typeOfTesting }}</td>
+              <td class="sub-txt">{{ act.testItemDescription }}</td>
+              <td>{{ act.dateDistributed }}</td>
+              <td>{{ act.assignmentDate }}</td>
+              <td>
+                @if (act.isExpressTerm) {
+                  <span class="urgency-express">⚡ EXPRESS TERM</span>
+                } @else {
+                  <span class="urgency-std">Standard</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Borang Rekod Pelaksanaan Ujian bagi Baris Aktif -->
+    @if (selectedActiveTask; as task) {
+      <div class="execution-form-box">
+        <div class="exec-title">
+          Execution Timeline & Evidence for: <strong>{{ task.reportCertRefNo }}</strong> ({{ task.registrationNo }})
+        </div>
+
+        <div class="exec-grid">
+          <div class="field-item">
+            <label>Testing / Services Start Date *</label>
+            <input type="date" [(ngModel)]="task.startDate" />
+          </div>
+
+          <div class="field-item">
+            <label>Testing / Services Complete Date *</label>
+            <input type="date" [(ngModel)]="task.completeDate" [disabled]="task.serviceCancelled" />
+          </div>
+
+          <div class="field-item">
+            <label>Testing / Services On-Hold Date</label>
+            <input type="date" [(ngModel)]="task.onHoldDate" />
+          </div>
+
+          <div class="field-item cancel-chk-wrap">
+            <label class="cancel-lbl">
+              <input type="checkbox" [(ngModel)]="task.serviceCancelled" />
+              <span>Service Cancelled</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="exec-bottom-grid">
+          <div class="field-item">
+            <label>Reason / Remarks Field (Mandatory for On-Hold / Cancellation):</label>
+            <textarea
+              rows="2"
+              [(ngModel)]="task.remarks"
+              placeholder="Record test observations, instrument ID, or hold/cancellation reason..."></textarea>
+          </div>
+
+          <div class="field-item">
+            <label>File Attachment Field (Raw Data / Worksheet):</label>
+            <div class="file-row">
+              <label class="btn-file-up">
+                📎 Attach File
+                <input type="file" (change)="onWorkFileAttach($event, task)" hidden />
+              </label>
+              <span class="file-name">{{ task.attachmentName || 'No file attached' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="exec-actions">
+          <button type="button" class="btn-complete-work" (click)="moveActiveToCompleted(task)">
+            Record & Move to Completed Assignment →
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- 3. COMPLETED ASSIGNMENT TABLE WITH DETAILS -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Completed Assignment Table</h2>
+        <p>Click 'Update' to finalize sample receipt, activation, and status synchronization before clicking 'Verified and Submit'.</p>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th style="width: 38px;">SEL</th>
+            <th>REGISTRATION NO.</th>
+            <th>REPORT / CERT REF NO.</th>
+            <th>DATE OF COMPLETED</th>
+            <th>SERVICE ASSIGNMENT DATE</th>
+            <th>TOTAL LEAD TIME</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (comp of completedList; track comp.reportCertRefNo) {
+            <tr [class.row-sel]="comp.selected">
+              <td><input type="checkbox" [(ngModel)]="comp.selected" /></td>
+              <td class="font-bold text-navy">{{ comp.registrationNo }}</td>
+              <td class="font-semibold">{{ comp.reportCertRefNo }}</td>
+              <td>{{ comp.dateCompleted }}</td>
+              <td>{{ comp.assignmentDate }}</td>
+              <td class="font-bold">{{ comp.totalLeadTime }}</td>
+              <td>
+                @if (comp.verifiedSubmitted) {
+                  <span class="st-badge st-done">Verified & Submitted</span>
+                } @else if (comp.updatedSynced) {
+                  <span class="st-badge st-synced">Synced (Ready to Submit)</span>
+                } @else {
+                  <span class="st-badge st-pending">Pending Update</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="completed-footer-btns">
+      <button type="button" class="btn-update-sync" (click)="updateCompletedRow()">
+        Update
+      </button>
+      <button
+        type="button"
+        class="btn-verify-submit"
+        [disabled]="!canVerifyAndSubmit"
+        (click)="verifyAndSubmitCompleted()">
+        Verified and Submit
+      </button>
+    </div>
+  </section>
+</div>

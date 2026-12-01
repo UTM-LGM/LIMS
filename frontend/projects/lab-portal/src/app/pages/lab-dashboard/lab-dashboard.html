@@ -1,0 +1,239 @@
+<div class="lab-dash-wrapper">
+  @if (toastMessage) {
+    <div class="toast-banner">✓ {{ toastMessage }}</div>
+  }
+
+  <!-- 1. SIGNATORY / MANAGER ACTION NOTIFICATION TABLE -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Signatory & Manager Action Notifications</h2>
+        <p>Pending verification actions requiring Signatory or Laboratory Manager approval.</p>
+      </div>
+      <span class="count-pill">{{ notifications.length }} Action(s)</span>
+    </div>
+
+    @if (notifications.length > 0) {
+      <div class="table-box">
+        <table class="lab-table">
+          <thead>
+            <tr>
+              <th>REFERENCE NUMBER</th>
+              <th>MODULE</th>
+              <th>ACTION & SMART LINK</th>
+              <th class="text-right">ACKNOWLEDGEMENT</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (n of notifications; track n.id) {
+              <tr>
+                <td class="font-bold text-navy">{{ n.referenceNo }}</td>
+                <td><span class="mod-badge">{{ n.module }}</span></td>
+                <td>
+                  <div class="action-flex">
+                    <span class="font-medium">{{ n.actionRequired }}</span>
+                    <a [routerLink]="n.smartRoute" class="smart-btn">{{ n.smartLabel }}</a>
+                  </div>
+                </td>
+                <td class="text-right">
+                  <button type="button" class="btn-ack" (click)="acknowledgeNotification(n.id, n.referenceNo)">
+                    ✓ Acknowledge
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="empty-box">All Signatory/Manager notifications have been acknowledged.</div>
+    }
+  </section>
+
+  <!-- 2. TEST RESULTS & REPORTS REPOSITORY -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Test Results & Reports Repository</h2>
+        <p>Dedicated repository to view and download completed laboratory test reports.</p>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th>REPORT / CERT NO.</th>
+            <th>COMPANY NAME</th>
+            <th>LABORATORY</th>
+            <th>TEST TYPE</th>
+            <th>ISSUED DATE</th>
+            <th class="text-right">QUICK DOWNLOAD</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rep of finishedReports; track rep.reportNo) {
+            <tr>
+              <td class="font-bold text-navy">{{ rep.reportNo }}</td>
+              <td class="font-medium">{{ rep.companyName }}</td>
+              <td>{{ rep.laboratory }}</td>
+              <td>{{ rep.testType }}</td>
+              <td>{{ rep.issuedDate }}</td>
+              <td class="text-right">
+                <button type="button" class="btn-download-pdf" (click)="downloadPdf(rep)">
+                  ⬇️ Download PDF
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. MANAGER DASHBOARD: TURNAROUND TIME (TAT) MONITORING & ALERT -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Manager Dashboard — Turnaround Time (TAT) Monitoring & Alert</h2>
+        <p>Real-time sample processing duration tracking with automated delay alerts.</p>
+      </div>
+      @if (delayedSamplesCount > 0) {
+        <span class="delay-alert-badge">⚠️ Automated Delay Alert: {{ delayedSamplesCount }} Sample(s) Exceeded Target TAT</span>
+      }
+    </div>
+
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th>SAMPLE / REPORT REF</th>
+            <th>LABORATORY</th>
+            <th>OPERATOR</th>
+            <th>TEST TYPE</th>
+            <th class="text-center">ELAPSED / TARGET TAT</th>
+            <th>TAT STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tatRecords; track t.refNo) {
+            <tr [class.row-delayed]="t.isDelayed">
+              <td class="font-bold text-navy">{{ t.refNo }}</td>
+              <td>{{ t.laboratory }}</td>
+              <td>{{ t.operator }}</td>
+              <td>{{ t.testType }}</td>
+              <td class="text-center font-bold">{{ t.elapsedDays }} Days / {{ t.targetDays }} Days</td>
+              <td>
+                @if (t.isDelayed) {
+                  <span class="tat-pill tat-late">🚨 Processing Delayed (+{{ t.elapsedDays - t.targetDays }}d)</span>
+                } @else {
+                  <span class="tat-pill tat-ok">✓ On Track</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. DATA ANALYTICS: COMPETENCY, EFFICIENCY & VOLUME -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Laboratory Data Analytics — Competency, Efficiency & Sample Volume</h2>
+        <p>Evaluate laboratory competency, operational efficiency, and processed volume across custom date ranges.</p>
+      </div>
+    </div>
+
+    <!-- Customizable Date Range & Multi-Dimensional Filters -->
+    <div class="analytics-filter-bar">
+      <div class="f-grp">
+        <label>From Date</label>
+        <input type="date" [(ngModel)]="dateFrom" />
+      </div>
+      <div class="f-grp">
+        <label>To Date</label>
+        <input type="date" [(ngModel)]="dateTo" />
+      </div>
+      <div class="f-grp">
+        <label>Laboratory</label>
+        <select [(ngModel)]="filterLab">
+          <option value="All">All Laboratories</option>
+          <option value="Agroanalytical">Agroanalytical</option>
+          <option value="Physical Testing Laboratory (PTL)">Physical Testing Laboratory (PTL)</option>
+          <option value="Chemical & Latex Laboratory (CLL)">Chemical & Latex Laboratory (CLL)</option>
+        </select>
+      </div>
+      <div class="f-grp">
+        <label>Operator</label>
+        <select [(ngModel)]="filterOperator">
+          <option value="All">All Operators</option>
+          <option value="Pn. Nurul Aina">Pn. Nurul Aina</option>
+          <option value="En. Ahmad Faizal">En. Ahmad Faizal</option>
+          <option value="Cik Siti Sarah">Cik Siti Sarah</option>
+        </select>
+      </div>
+      <div class="f-grp">
+        <label>Test Type</label>
+        <select [(ngModel)]="filterTestType">
+          <option value="All">All Test Types</option>
+          <option value="Extractable Protein Content">Extractable Protein Content</option>
+          <option value="Tensile Strength & Elongation">Tensile Strength & Elongation</option>
+          <option value="Total Solids Content">Total Solids Content</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span>Total Samples Processed ({{ dateFrom }} to {{ dateTo }})</span>
+        <strong>{{ totalSamplesVolume }} Samples</strong>
+      </div>
+      <div class="kpi-card">
+        <span>Overall Laboratory Efficiency</span>
+        <strong class="text-green">{{ averageEfficiency }}%</strong>
+      </div>
+      <div class="kpi-card">
+        <span>ISO/IEC 17025 Personnel Competency</span>
+        <strong class="text-navy">100% Verified</strong>
+      </div>
+    </div>
+
+    <!-- Analytics Breakdown Table -->
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th>LABORATORY</th>
+            <th>OPERATOR</th>
+            <th>TEST TYPE</th>
+            <th class="text-center">VOLUME PROCESSED</th>
+            <th class="text-center">AVG TAT (DAYS)</th>
+            <th>EFFICIENCY SCORE</th>
+            <th>COMPETENCY STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filteredAnalytics; track row.operator) {
+            <tr>
+              <td class="font-medium">{{ row.laboratory }}</td>
+              <td class="font-bold">{{ row.operator }}</td>
+              <td>{{ row.testType }}</td>
+              <td class="text-center font-bold">{{ row.samplesProcessed }}</td>
+              <td class="text-center">{{ row.avgTatDays }} d</td>
+              <td>
+                <div class="eff-bar-wrap">
+                  <div class="eff-bar-fill" [style.width.%]="row.efficiencyPct"></div>
+                </div>
+                <span class="eff-num">{{ row.efficiencyPct }}%</span>
+              </td>
+              <td><span class="comp-badge">{{ row.competencyRating }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

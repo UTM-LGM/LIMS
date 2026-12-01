@@ -1,0 +1,159 @@
+<div class="lab-sr-wrapper">
+  <!-- Sample Receipt Alert Banner (SRS 7.1.1) -->
+  @if (readySampleAlertsCount > 0) {
+    <div class="sample-receipt-alert">
+      <div class="alert-left">
+        <span class="pulse-bell">🔔</span>
+        <div>
+          <strong>Sample Receipt Alert:</strong> {{ readySampleAlertsCount }} physical sample(s) and service request(s) have arrived at the laboratory and are ready for Supervisor validation & operator distribution.
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- New Request Table with Details -->
+  <section class="panel-card">
+    <div class="sec-head">
+      <div>
+        <h2>Supervisor Incoming Service Requests</h2>
+        <p>Select a distributed request below to conduct secondary laboratory review and assign a competent operator.</p>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table class="lab-table">
+        <thead>
+          <tr>
+            <th>REGISTRATION NUMBER</th>
+            <th>TEST ITEM REPORT / CERT REF NO.</th>
+            <th>TYPE OF TESTING</th>
+            <th>TEST ITEM DESCRIPTION & MARKINGS</th>
+            <th>DATE DISTRIBUTED</th>
+            <th>URGENCY</th>
+            <th>WORKFLOW STATE</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (req of requests; track req.registrationNo) {
+            <tr
+              [class.row-active]="selectedRequest.registrationNo === req.registrationNo"
+              (click)="selectRequest(req)">
+              <td class="font-bold text-navy">{{ req.registrationNo }}</td>
+              <td class="font-semibold">{{ req.reportCertRefNo }}</td>
+              <td>{{ req.typeOfTesting }}</td>
+              <td class="sub-txt">{{ req.testItemDescription }}</td>
+              <td>{{ req.dateDistributed }}</td>
+              <td>
+                @if (req.isExpressTerm) {
+                  <span class="urgency-express">⚡ EXPRESS TERM</span>
+                } @else {
+                  <span class="urgency-normal">Standard</span>
+                }
+              </td>
+              <td>
+                @if (req.submittedToOperator) {
+                  <span class="st-badge st-assigned">Assigned to Operator</span>
+                } @else if (req.reviewFinalized && req.reviewDecision === 'Reject') {
+                  <span class="st-badge st-rejected">Rejected</span>
+                } @else if (req.reviewFinalized) {
+                  <span class="st-badge st-accepted">Reviewed (Accepted)</span>
+                } @else {
+                  <span class="st-badge st-pending">Pending Review</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Secondary Laboratory Review & Operator Assignment Panel -->
+  <section class="panel-card">
+    <div class="review-header-strip">
+      <div>
+        <span class="chip">Selected Request: <strong>{{ selectedRequest.registrationNo }}</strong></span>
+        <span class="chip">Ref No: <strong>{{ selectedRequest.reportCertRefNo }}</strong></span>
+        @if (selectedRequest.isExpressTerm) {
+          <span class="urgency-express">⚡ EXPRESS TERM ACTIVE</span>
+        }
+      </div>
+    </div>
+
+    <!-- 1. Request / Test Item Review Check Box (Accept / Reject) + Remarks + Update -->
+    <div class="sec-bar">1. SECONDARY LABORATORY REVIEW (METHODOLOGY, SAMPLE CONDITION & CAPACITY)</div>
+    <p class="helper-note">
+      Verify testing methodology, physical sample markings/condition, and laboratory capacity before finalizing acceptance.
+    </p>
+
+    <div class="review-box">
+      <div class="chk-group">
+        <label class="chk-pill chk-accept">
+          <input
+            type="checkbox"
+            [checked]="selectedRequest.reviewDecision === 'Accept'"
+            (change)="selectedRequest.reviewDecision = 'Accept'; selectedRequest.reviewFinalized = false" />
+          <span>Accept</span>
+        </label>
+
+        <label class="chk-pill chk-reject">
+          <input
+            type="checkbox"
+            [checked]="selectedRequest.reviewDecision === 'Reject'"
+            (change)="selectedRequest.reviewDecision = 'Reject'; selectedRequest.reviewFinalized = false" />
+          <span>Reject</span>
+        </label>
+      </div>
+
+      <div class="remarks-field">
+        <label>Remarks Field (Sample Condition Notes / Reason for Rejection Justification):</label>
+        <textarea
+          rows="2"
+          [(ngModel)]="selectedRequest.remarks"
+          placeholder="Enter sample condition verification remarks or mandatory justification if rejecting..."></textarea>
+      </div>
+
+      <div class="update-row">
+        <button type="button" class="btn-update" (click)="finalizeReview()">
+          Update
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Operator Assignment (Filtered by Competency & e-Cuti / eKlaim Availability) -->
+    <div class="sec-bar" style="margin-top: 1.5rem;">
+      <span>2. OPERATOR ASSIGNMENT (REAL-TIME AVAILABILITY VIA e-CUTI & eKLAIM)</span>
+    </div>
+
+    <div class="operator-box" [class.box-disabled]="!selectedRequest.reviewFinalized || selectedRequest.reviewDecision !== 'Accept'">
+      <div class="op-select-col">
+        <label>Select Competent Operator (Filtered by Test Requirements & Attendance Status):</label>
+        <select
+          [(ngModel)]="selectedRequest.assignedOperatorId"
+          [disabled]="!selectedRequest.reviewFinalized || selectedRequest.reviewDecision !== 'Accept'">
+          <option value="">-- Choose Competent Personnel --</option>
+          @for (op of competentOperators; track op.id) {
+            <option [value]="op.id" [disabled]="!op.isAvailable">
+              {{ op.name }} — [{{ op.competencyScope }}] — {{ op.availabilityStatus }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn-submit-op"
+        [disabled]="!selectedRequest.reviewFinalized || selectedRequest.reviewDecision !== 'Accept'"
+        (click)="submitOperatorAssignment()">
+        Submit
+      </button>
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert-err">⚠️ {{ errorMessage }}</div>
+    }
+    @if (toastMessage) {
+      <div class="alert-ok">✓ {{ toastMessage }}</div>
+    }
+  </section>
+</div>
