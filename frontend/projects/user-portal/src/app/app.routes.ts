@@ -34,10 +34,10 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'inquiry', pathMatch: 'full' },
       { path: 'inquiry', component: Inquiry },
-      { path: 'registration', component: Registration }, // placeholder sementara
-      { path: 'payment', component: Payment },      // placeholder sementara
-      { path: 'status', component: Status },       // placeholder sementara
-      { path: 'dashboard', component: Dashboard }     // placeholder sementara
+      { path: 'registration', component: Registration },
+      { path: 'payment', component: Payment },
+      { path: 'status', component: Status },
+      { path: 'dashboard', component: Dashboard }
     ]
   },
   { path: '**', redirectTo: '' }

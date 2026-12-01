@@ -71,7 +71,7 @@
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss"
+          "style": "css"
         }
       },
       "root": "projects/admin-portal",
@@ -83,14 +83,14 @@
           "options": {
             "browser": "projects/admin-portal/src/main.ts",
             "tsConfig": "projects/admin-portal/tsconfig.app.json",
-            "inlineStyleLanguage": "scss",
+            "inlineStyleLanguage": "css",
             "assets": [
               {
                 "glob": "**/*",
                 "input": "projects/admin-portal/public"
               }
             ],
-            "styles": ["projects/admin-portal/src/styles.scss"]
+            "styles": ["projects/admin-portal/src/styles.css"]
           },
           "configurations": {
             "production": {

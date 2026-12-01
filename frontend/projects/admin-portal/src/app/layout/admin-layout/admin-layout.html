@@ -1,0 +1,39 @@
+<div class="admin-shell">
+  <!-- Header Section (Spesifikasi 6.1) -->
+  <header class="admin-header">
+    <div class="system-title">MRB TECHNICAL SERVICES SYSTEM</div>
+    <div class="header-actions">
+      <div class="user-badge">
+        <span class="user-dot"></span>
+        <span>USER: <strong>{{ adminUserId }}</strong></span>
+      </div>
+      <button type="button" class="btn-logout" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="admin-body">
+    <!-- Sidebar Menu Navigation (Spesifikasi 6.1) -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-label">MENU PORTAL</div>
+      <nav class="sidebar-nav">
+        @for (item of adminMenuItems; track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="active-menu"
+            class="nav-item">
+            <span class="nav-left">
+              <span class="nav-icon">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </span>
+            <span class="nav-chevron">⌄</span>
+          </a>
+        }
+      </nav>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <main class="admin-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
