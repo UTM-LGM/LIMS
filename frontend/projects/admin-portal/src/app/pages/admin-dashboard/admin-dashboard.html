@@ -1,0 +1,178 @@
+<div class="adm-dash-wrapper">
+  @if (toastMessage) {
+    <div class="toast-banner">✓ {{ toastMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="error-banner">⚠️ {{ errorMessage }}</div>
+  }
+
+  <!-- 1. NOTIFICATION TABLE WITH ACTION TO BE TAKEN (SRS 6.5.1) -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Action Required Notifications</h2>
+        <p>Pending administrative tasks across modules. Click a Smart Button to act or Acknowledge to clear.</p>
+      </div>
+      <span class="count-pill">{{ notifications.length }} Pending Action(s)</span>
+    </div>
+
+    @if (notifications.length > 0) {
+      <div class="table-box">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>REFERENCE NUMBER</th>
+              <th>MODULE</th>
+              <th>ACTION REQUIRED & SMART LINK</th>
+              <th>DUE DATE</th>
+              <th class="text-right">ACKNOWLEDGEMENT</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of notifications; track item.id) {
+              <tr>
+                <td class="font-bold text-navy">{{ item.referenceNo }}</td>
+                <td>
+                  <span class="mod-badge">{{ item.module }}</span>
+                </td>
+                <td>
+                  <div class="action-cell-flex">
+                    <span class="font-medium">{{ item.actionText }}</span>
+                    <a [routerLink]="item.smartRoute" class="smart-btn">
+                      {{ item.smartBtnLabel }}
+                    </a>
+                  </div>
+                </td>
+                <td>
+                  <span class="due-pill">Due: {{ item.dueDate }}</span>
+                </td>
+                <td class="text-right">
+                  <button
+                    type="button"
+                    class="btn-ack"
+                    (click)="acknowledgeNotification(item.id, item.referenceNo)">
+                    ✓ Acknowledge
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="empty-state">
+        All pending notifications have been acknowledged and cleared.
+      </div>
+    }
+  </section>
+
+  <!-- 2. TEST RESULTS & REPORTS REPOSITORY -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Test Results & Reports Repository</h2>
+        <p>Dedicated repository for Admin to access and download completed test reports and certificates.</p>
+      </div>
+
+      <input
+        type="text"
+        [(ngModel)]="repoSearchQuery"
+        placeholder="Search report no., company, or lab..."
+        class="repo-search" />
+    </div>
+
+    <div class="table-box">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>REPORT / CERTIFICATE NO.</th>
+            <th>COMPANY NAME</th>
+            <th>LABORATORY</th>
+            <th>SCOPE / PARAMETER</th>
+            <th>ISSUED DATE</th>
+            <th class="text-right">QUICK DOWNLOAD</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rep of filteredReports; track rep.reportNo) {
+            <tr>
+              <td class="font-bold text-navy">{{ rep.reportNo }}</td>
+              <td class="font-medium">{{ rep.companyName }}</td>
+              <td>{{ rep.laboratory }}</td>
+              <td class="sub-txt">{{ rep.parameterSummary }}</td>
+              <td>{{ rep.issuedDate }}</td>
+              <td class="text-right">
+                <button type="button" class="btn-download-pdf" (click)="downloadReportPdf(rep)">
+                  ⬇️ Download PDF
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. RECEIVED REPORT / CERTIFICATE AMENDMENT REQUEST -->
+  <section class="panel-card">
+    <div class="sec-head-row">
+      <div>
+        <h2>Received Report / Certificate Amendment Requests</h2>
+        <p>Review customer amendment requests, record review reason, and either re-assign to Supervisor or notify customer of decline.</p>
+      </div>
+    </div>
+
+    <div class="amendment-list">
+      @for (req of amendmentRequests; track req.requestId) {
+        <div class="amend-card">
+          <div class="amend-top">
+            <div>
+              <span class="req-id">{{ req.requestId }}</span>
+              <span class="sep">|</span>
+              <strong>Report Ref: {{ req.reportNo }}</strong>
+              <span class="sep">|</span>
+              <span>{{ req.companyName }} ({{ req.customerEmail }})</span>
+            </div>
+            <span
+              class="dec-badge"
+              [class.dec-pending]="req.decisionStatus === 'Pending Review'"
+              [class.dec-accepted]="req.decisionStatus.startsWith('Accepted')"
+              [class.dec-declined]="req.decisionStatus.startsWith('Declined')">
+              {{ req.decisionStatus }}
+            </span>
+          </div>
+
+          <div class="cust-reason-box">
+            <label>Customer Amendment Request Details (Submitted: {{ req.submittedDate }}):</label>
+            <p>{{ req.customerReason }}</p>
+          </div>
+
+          <div class="admin-review-row">
+            <div class="review-inp-col">
+              <label>Reason for Amendment Review Field (Required if Declined / Supervisor Notes):</label>
+              <textarea
+                rows="2"
+                [(ngModel)]="req.adminReviewNote"
+                placeholder="Enter review remarks or reason to notify customer if declined..."></textarea>
+            </div>
+
+            <div class="review-btn-col">
+              <button
+                type="button"
+                class="btn-accept-amd"
+                (click)="handleAmendmentDecision(req, 'ACCEPTED')">
+                ✓ Accepted (Re-Assign to Supervisor)
+              </button>
+              <button
+                type="button"
+                class="btn-decline-amd"
+                (click)="handleAmendmentDecision(req, 'DECLINE')">
+                ✕ Decline (Notify Customer)
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</div>

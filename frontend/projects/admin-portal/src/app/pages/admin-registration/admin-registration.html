@@ -1,0 +1,407 @@
+<!-- =========================================================
+     PAPARAN SKRIN : 6.2.1 SUB MODULE - REGISTRATION
+     ========================================================= -->
+<div class="adm-reg-screen">
+    <div class="reg-panel">
+        <!-- Header dengan Registration Number -->
+        <div class="reg-header-bar">
+            <div>
+                <h2>Sample Registration & Laboratory Acceptance</h2>
+                <p>Verify incoming customer requests, register manual requests, assign laboratory, and generate
+                    invoices.</p>
+            </div>
+            <div class="reg-no-badge">
+                Registration Number: <strong>{{ registrationNumber }}</strong>
+            </div>
+        </div>
+
+        <!-- 1. Service Applicant Details -->
+        <div class="sec-bar">
+            <span>SERVICE APPLICANT DETAILS</span>
+            <button type="button" class="btn-lookup-co" (click)="showCompanyLookupModal = true">
+                🔍 Search Company (Lookup)
+            </button>
+        </div>
+
+        <div class="applicant-grid">
+            <div class="field-item">
+                <label>Company (Autofill)</label>
+                <input type="text" [(ngModel)]="applicant.company" />
+            </div>
+            <div class="field-item">
+                <label>Name / Attention (Person in Charge)</label>
+                <input type="text" [(ngModel)]="applicant.attention" />
+            </div>
+            <div class="field-item">
+                <label>Address (Autofill)</label>
+                <input type="text" [(ngModel)]="applicant.address" />
+            </div>
+            <div class="field-item">
+                <label>Email (Autofill)</label>
+                <input type="email" [(ngModel)]="applicant.email" />
+            </div>
+            <div class="field-item">
+                <label>New Invoice Number (Autofill upon Generate Invoice)</label>
+                <input type="text" [(ngModel)]="applicant.newInvoiceNumber" readonly
+                    placeholder="Pending invoice generation..." class="readonly-inp" />
+            </div>
+            <div class="field-item">
+                <label>Customer Reference (Editable)</label>
+                <input type="text" [(ngModel)]="applicant.customerReference" />
+            </div>
+        </div>
+
+        <!-- Overdue Payment Notification & Aging -->
+        <div class="aging-alert-box">
+            <div class="aging-top">
+                <span class="aging-title">⚠️ Overdue Payment Notification & Total Aging Amount: <strong>RM {{
+                        totalAgingAmount | number:'1.2-2' }}</strong></span>
+                <button type="button" class="btn-view-ageing" (click)="showAgeingSummary = !showAgeingSummary">
+                    {{ showAgeingSummary ? 'Hide Summary Ageing' : 'View Summary Ageing' }}
+                </button>
+            </div>
+
+            @if (showAgeingSummary) {
+            <div class="aging-buckets">
+                <div class="bucket"><span>
+                        < 10 Days</span><strong>RM {{ applicant.aging.less10 | number:'1.2-2' }}</strong></div>
+                <div class="bucket"><span>11 - 20 Days</span><strong>RM {{ applicant.aging.days11to20 | number:'1.2-2'
+                        }}</strong></div>
+                <div class="bucket"><span>21 - 30 Days</span><strong>RM {{ applicant.aging.days21to30 | number:'1.2-2'
+                        }}</strong></div>
+                <div class="bucket bucket-danger"><span>> 30 Days</span><strong>RM {{ applicant.aging.over30 |
+                        number:'1.2-2' }}</strong></div>
+            </div>
+            }
+        </div>
+
+        <!-- 2. Assigned Laboratory -->
+        <div class="sec-bar" style="margin-top: 1.4rem;">
+            <span>ASSIGNED LABORATORY</span>
+        </div>
+
+        <div class="lab-assign-grid">
+            <div class="field-item">
+                <label>Laboratory</label>
+                <select [(ngModel)]="assignment.laboratory">
+                    @for (lab of laboratories; track lab) {
+                    <option [value]="lab">{{ lab }}</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field-item">
+                <label>Material / Instrument / Parameter</label>
+                <select [(ngModel)]="assignment.materialInstrumentParam">
+                    @for (grp of parameterGroups; track grp) {
+                    <option [value]="grp">{{ grp }}</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field-item">
+                <label>Request Category</label>
+                <select [(ngModel)]="assignment.requestCategory">
+                    <option value="Commercial">Commercial</option>
+                    <option value="Research (MRB)">Research (MRB)</option>
+                </select>
+            </div>
+
+            <div class="field-item">
+                <label>Generated Report / Certificate Reference Number</label>
+                <div class="ref-gen-row">
+                    <input type="text" [(ngModel)]="assignment.generatedReportRefNo" readonly
+                        class="readonly-inp font-bold" />
+                    <button type="button" class="btn-gen-ref" (click)="generateReportRefNumber()">
+                        Generate Ref No.
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Request Details -->
+        <div class="sec-bar" style="margin-top: 1.4rem;">
+            <span>REQUEST DETAILS</span>
+        </div>
+
+        <div class="table-box">
+            <table class="reg-table">
+                <thead>
+                    <tr>
+                        <th>SERVICES PARAMETER (TYPE OF TEST)</th>
+                        <th>TEST METHOD</th>
+                        <th class="text-right">UNIT PRICE (RM)</th>
+                        <th class="text-center">QTY</th>
+                        <th class="text-right">TOTAL AMOUNT (RM)</th>
+                        <th>TEST ITEM DESCRIPTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (row of requestRows; track $index) {
+                    <tr>
+                        <td class="font-semibold">{{ row.serviceParameter }}</td>
+                        <td>{{ row.testMethod }}</td>
+                        <td class="text-right">{{ row.unitPrice | number:'1.2-2' }}</td>
+                        <td class="text-center">{{ row.quantity }}</td>
+                        <td class="text-right font-bold">{{ (row.unitPrice * row.quantity) | number:'1.2-2' }}</td>
+                        <td>{{ row.testItemDescription }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="total-strip">Total Request Amount: <strong>RM {{ totalRequestAmount | number:'1.2-2' }}</strong>
+        </div>
+
+        <!-- Action Button Line 1: Upload File, View File, Accepted/Decline, Save -->
+        <div class="action-line-box">
+            <div class="file-controls">
+                <label class="btn-outline">
+                    📎 Upload File
+                    <input type="file" (change)="onFileUpload($event)" hidden />
+                </label>
+                <button type="button" class="btn-outline" (click)="viewUploadedFile()">
+                    👁️ View File ({{ uploadedFileName }})
+                </button>
+            </div>
+
+            <div class="decision-controls">
+                <label class="chk-opt chk-accept">
+                    <input type="checkbox" [checked]="decisionChoice === 'Accepted'"
+                        (change)="decisionChoice = 'Accepted'" />
+                    <span>Accepted</span>
+                </label>
+                <label class="chk-opt chk-decline">
+                    <input type="checkbox" [checked]="decisionChoice === 'Decline'"
+                        (change)="decisionChoice = 'Decline'" />
+                    <span>Decline</span>
+                </label>
+                <button type="button" class="btn-save-primary" (click)="saveDecision()">
+                    Save
+                </button>
+            </div>
+        </div>
+
+        <!-- Action Button Line 2: Generate Invoice, Send Invoice, Acknowledge, Print Label, Update, Reset, Cancel -->
+        <div class="action-line-2">
+            <div class="left-workflow-btns">
+                <button type="button" class="btn-wf" [disabled]="!isAcceptedSaved" (click)="generateInvoice()">
+                    Generate Invoice
+                </button>
+                <button type="button" class="btn-wf" [disabled]="!isAcceptedSaved" (click)="openInvoiceTemplate()">
+                    🧾 View / Print Invoice
+                </button>
+                <button type="button" class="btn-wf" [disabled]="!isAcceptedSaved" (click)="sendInvoice()">
+                    Send Invoice
+                </button>
+                <button type="button" class="btn-wf" [disabled]="!isAcceptedSaved" (click)="acknowledgeRequest()">
+                    Acknowledge
+                </button>
+                <button type="button" class="btn-wf btn-label-print" [disabled]="!isAcceptedSaved"
+                    (click)="printLabel()">
+                    🏷️ Print Label
+                </button>
+            </div>
+
+            <div class="right-util-btns">
+                <button type="button" class="btn-util" (click)="updateRecord()">Update</button>
+                <button type="button" class="btn-util" (click)="resetForm()">Reset</button>
+                <button type="button" class="btn-util btn-cancel" (click)="cancelRequest()">Cancel</button>
+            </div>
+        </div>
+
+        @if (errorMessage) {
+        <div class="alert-err">{{ errorMessage }}</div>
+        }
+        @if (toastMessage) {
+        <div class="alert-ok">✓ {{ toastMessage }}</div>
+        }
+
+        @if (showInvoiceModal) {
+        <div class="modal-backdrop" (click)="showInvoiceModal = false">
+            <div class="inv-modal-card" (click)="$event.stopPropagation()">
+                <div class="modal-head">
+                    <h3>Official Invoice Template — {{ applicant.newInvoiceNumber }}</h3>
+                    <button type="button" class="btn-x" (click)="showInvoiceModal = false">✕</button>
+                </div>
+
+                <div class="inv-sheet-preview">
+                    <div class="lgm-inv-header">
+                        <div class="lgm-green-title">LEMBAGA GETAH MALAYSIA</div>
+                        <div>IBU PEJABAT LEMBAGA, TINGKAT 5<br>BANGUNAN GETAH ASLI, 148 JALAN AMPANG<br>50450 KUALA
+                            LUMPUR<br>Tel: +603-9206 2000   Fax: +603-21634492<br>Web-site: https://www.lgm.gov.my/
+                        </div>
+                        <div class="inv-word">INVOICE</div>
+                    </div>
+
+                    <div class="inv-top-meta">
+                        <div class="inv-to">
+                            <strong>To:</strong> {{ applicant.company }}<br>
+                            {{ applicant.address }}<br>
+                            {{ applicant.email }}<br><br>
+                            <strong>Attention:</strong> {{ applicant.attention }}<br>
+                            <strong>Lab/Div Ref:</strong> {{ assignment.generatedReportRefNo }}
+                        </div>
+                        <table class="inv-right-meta">
+                            <tr>
+                                <td><strong>SST ID No:</strong></td>
+                                <td>W10 1901 32000006</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Bill No:</strong></td>
+                                <td>{{ applicant.newInvoiceNumber }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tax Code:</strong></td>
+                                <td>NA</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Date:</strong></td>
+                                <td>{{ stickerData.ackDate }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Customer No:</strong></td>
+                                <td>C000000042</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Credit Vote:</strong></td>
+                                <td>H72303</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Project Code:</strong></td>
+                                <td>NA</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Our Ref:</strong></td>
+                                <td>{{ registrationNumber }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Your Ref:</strong></td>
+                                <td>{{ applicant.customerReference }}</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <table class="inv-lines-tbl">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Description</th>
+                                <th class="text-center">Quantity</th>
+                                <th class="text-right">Unit Price</th>
+                                <th class="text-center">SST%</th>
+                                <th class="text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (r of requestRows; track $index) {
+                            <tr>
+                                <td>{{ $index + 1 }}</td>
+                                <td>{{ r.serviceParameter }} - {{ r.testMethod }}</td>
+                                <td class="text-center">{{ r.quantity }}</td>
+                                <td class="text-right">{{ r.unitPrice | number:'1.2-2' }}</td>
+                                <td class="text-center">0.00</td>
+                                <td class="text-right">{{ (r.unitPrice * r.quantity) | number:'1.2-2' }}</td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <div class="inv-totals-right">
+                        <div><span>Sub Total : MYR</span><strong>{{ totalRequestAmount | number:'1.2-2' }}</strong>
+                        </div>
+                        <div><span>SST % : MYR</span><strong>0.00</strong></div>
+                        <div><span>Rounding : MYR</span><strong>0.00</strong></div>
+                        <div class="grand-line"><span>Grand Total : (MYR)</span><strong>{{ totalRequestAmount |
+                                number:'1.2-2' }}</strong></div>
+                    </div>
+
+                    <div class="inv-bank-notes">
+                        <div>
+                            <strong>Note/Notes:</strong><br>
+                            1. Pembayaran boleh dibuat kepada / Payment should be made to:<br>
+                            <strong>LEMBAGA GETAH MALAYSIA</strong><br>
+                            (TESTING & CONSULTANCY FEE)<br>
+                            No. Akaun / Account No : <strong>562085586719</strong><br>
+                            Nama Bank / Bank Name : <strong>MBB - GTACR</strong><br>
+                            Kod Swift/Swift Code : <strong>MBBEMYKL</strong>
+                        </div>
+                        <div>
+                            2. Sila buat pembayaran dalam tempoh 30 hari dari tarikh invois diterima di LGM.<br>
+                            <em>Kindly make payment within 30 days from the date of invoice received from
+                                LGM.</em><br><br>
+                            3. Sila hantarkan bukti pembayaran ke alamat email <strong>seksyenhasil@lgm.gov.my</strong>
+                            untuk pengesahan kiriman wang dan sila nyatakan nombor invois anda dalam e-mel makluman
+                            tersebut.
+                        </div>
+                    </div>
+                    <div class="inv-comp-note">This tax invoice is computer generated. No signature is required.</div>
+                </div>
+
+                <div class="inv-modal-foot">
+                    <button type="button" class="btn-util" (click)="showInvoiceModal = false">Close</button>
+                    <button type="button" class="btn-save-primary" (click)="printOfficialInvoice()">🖨️ Print Official
+                        Invoice</button>
+                </div>
+            </div>
+        </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Company Details Lookup -->
+@if (showCompanyLookupModal) {
+<div class="modal-backdrop" (click)="showCompanyLookupModal = false">
+    <div class="lookup-modal" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+            <h3>Company Details Lookup</h3>
+            <button type="button" class="btn-x" (click)="showCompanyLookupModal = false">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="text" [(ngModel)]="companySearchQuery" placeholder="Search company or contact person..."
+                class="lookup-search" />
+            @for (c of filteredCompanies; track c.company) {
+            <div class="company-row" (click)="selectCompanyFromLookup(c)">
+                <strong>{{ c.company }}</strong>
+                <div class="sub-txt">{{ c.attention }} • {{ c.email }}</div>
+            </div>
+            }
+        </div>
+    </div>
+</div>
+}
+
+<!-- =========================================================
+     TEMPLAT CETAKAN STIKER : 6.2.2 ACKNOWLEDGEMENT (G-TACR) LABEL
+     ========================================================= -->
+<div class="official-sticker-print">
+    <table class="sticker-table">
+        <tr>
+            <th colspan="2" class="sticker-title">ACKNOWLEDGEMENT ( G-TAC<sub>R</sub>)</th>
+        </tr>
+        <tr>
+            <td class="st-lbl" style="width: 34%;">Ref :</td>
+            <td style="width: 66%;">{{ assignment.generatedReportRefNo }}</td>
+        </tr>
+        <tr>
+            <td class="st-lbl">Batch No</td>
+            <td>{{ stickerData.batchNo }}</td>
+        </tr>
+        <tr>
+            <td class="st-lbl">Rec. Date</td>
+            <td>{{ stickerData.recDate }}</td>
+        </tr>
+        <tr>
+            <td class="st-lbl">Ack. Date</td>
+            <td>{{ stickerData.ackDate }}</td>
+        </tr>
+        <tr>
+            <td class="st-lbl">Laboratory</td>
+            <td>{{ assignment.laboratory }}</td>
+        </tr>
+        <tr>
+            <td class="st-lbl">Remarks</td>
+            <td>{{ stickerData.remarks }}</td>
+        </tr>
+    </table>
+</div>

@@ -1,0 +1,193 @@
+<div class="adm-pay-wrapper">
+  <!-- BAHAGIAN 1: NEW PAYMENT & TEST ITEM DISTRIBUTION -->
+  <section class="panel-card">
+    <div class="sec-header-row">
+      <div>
+        <h2>New Payment & Test Item Distribution</h2>
+        <p>Verify incoming payments and distribute test requests to the assigned laboratory Supervisor Module.</p>
+      </div>
+      <div class="date-header-box">
+        <label>Payment Date:</label>
+        <input type="date" [(ngModel)]="newPaymentDate" />
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>INVOICE NUMBER</th>
+            <th>REGISTRATION NUMBER</th>
+            <th>TEST / CERTIFICATE NUMBER</th>
+            <th>LABORATORY</th>
+            <th>PAYMENT DATE</th>
+            <th class="text-right">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of newPayments; track item.invoiceNo) {
+            <tr>
+              <td class="font-bold text-navy">{{ item.invoiceNo }}</td>
+              <td class="font-medium">{{ item.registrationNo }}</td>
+              <td>{{ item.testCertNo }}</td>
+              <td>{{ item.laboratory }}</td>
+              <td><input type="date" [(ngModel)]="item.paymentDate" class="date-cell-inp" /></td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  class="btn-distribute"
+                  [disabled]="item.distributed"
+                  (click)="distributeToLab(item)">
+                  {{ item.distributed ? '✓ Distributed (Awaiting Queue)' : 'Distribute' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- BAHAGIAN 2: PAYMENT MONITORING -->
+  <section class="panel-card">
+    <div class="sec-header-row">
+      <div>
+        <h2>Payment Monitoring</h2>
+        <p>Track billing statuses, ageing buckets, and send payment reminders or resend invoices.</p>
+      </div>
+
+      <!-- Column Visibility Control -->
+      <div class="col-vis-wrapper">
+        <button type="button" class="btn-col-toggle" (click)="showColumnMenu = !showColumnMenu">
+          ⚙️ Columns Visibility
+        </button>
+        @if (showColumnMenu) {
+          <div class="col-dropdown">
+            <label><input type="checkbox" [(ngModel)]="visibleCols.invoiceDate" /> Invoice Date</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.companyName" /> Company Name</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.reportCertRefNo" /> Report/Cert Ref No.</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.registrationNo" /> Registration No.</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.laboratory" /> Laboratory</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.totalBillAmount" /> Total Bill Amount</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.statusBilling" /> Status Billing</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.ageingStatus" /> Ageing Status</label>
+            <label><input type="checkbox" [(ngModel)]="visibleCols.paymentDate" /> Payment Date</label>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Search Bar on Header -->
+    <div class="search-filter-bar">
+      <input type="text" [(ngModel)]="searchInvoice" placeholder="Invoice Number..." />
+      <input type="text" [(ngModel)]="searchCustomer" placeholder="Customer / Company Name..." />
+      <input type="text" [(ngModel)]="searchRegistration" placeholder="Registration Number..." />
+      <button type="button" class="btn-search">Search</button>
+      <button type="button" class="btn-reset" (click)="resetFilters()">Reset</button>
+    </div>
+
+    <!-- Dynamic Sortable Data Table -->
+    <div class="table-box">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th style="width: 38px;"><input type="checkbox" (change)="toggleSelectAll($event)" /></th>
+            <th (click)="toggleSort('invoiceRef')" class="sortable">INVOICE REF ⇅</th>
+            @if (visibleCols.invoiceDate) { <th (click)="toggleSort('invoiceDate')" class="sortable">INVOICE DATE ⇅</th> }
+            @if (visibleCols.companyName) { <th (click)="toggleSort('companyName')" class="sortable">COMPANY NAME ⇅</th> }
+            @if (visibleCols.reportCertRefNo) { <th (click)="toggleSort('reportCertRefNo')" class="sortable">REPORT/CERT REF NO. ⇅</th> }
+            @if (visibleCols.registrationNo) { <th (click)="toggleSort('registrationNo')" class="sortable">REGISTRATION NO. ⇅</th> }
+            @if (visibleCols.laboratory) { <th (click)="toggleSort('laboratory')" class="sortable">LABORATORY ⇅</th> }
+            @if (visibleCols.totalBillAmount) { <th (click)="toggleSort('totalBillAmount')" class="sortable text-right">TOTAL BILL (RM) ⇅</th> }
+            @if (visibleCols.statusBilling) { <th (click)="toggleSort('statusBilling')" class="sortable">STATUS BILLING ⇅</th> }
+            @if (visibleCols.ageingStatus) { <th (click)="toggleSort('ageingStatus')" class="sortable">AGEING STATUS ⇅</th> }
+            @if (visibleCols.paymentDate) { <th (click)="toggleSort('paymentDate')" class="sortable">PAYMENT DATE ⇅</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filteredAndSortedRecords; track row.invoiceRef) {
+            <tr [class.row-checked]="row.selected">
+              <td><input type="checkbox" [(ngModel)]="row.selected" /></td>
+              <td class="font-bold text-navy">{{ row.invoiceRef }}</td>
+              @if (visibleCols.invoiceDate) { <td>{{ row.invoiceDate }}</td> }
+              @if (visibleCols.companyName) { <td class="font-medium">{{ row.companyName }}</td> }
+              @if (visibleCols.reportCertRefNo) { <td>{{ row.reportCertRefNo }}</td> }
+              @if (visibleCols.registrationNo) { <td>{{ row.registrationNo }}</td> }
+              @if (visibleCols.laboratory) { <td>{{ row.laboratory }}</td> }
+              @if (visibleCols.totalBillAmount) { <td class="text-right font-bold">{{ row.totalBillAmount | number:'1.2-2' }}</td> }
+              @if (visibleCols.statusBilling) {
+                <td>
+                  <span class="bill-pill" [class.bill-paid]="row.statusBilling === 'Paid'" [class.bill-pending]="row.statusBilling === 'Pending'">
+                    {{ row.statusBilling }}
+                  </span>
+                </td>
+              }
+              @if (visibleCols.ageingStatus) {
+                <td>
+                  <span class="age-pill" [class.age-overdue]="row.ageingStatus === '>30 Days'">
+                    {{ row.ageingStatus }}
+                  </span>
+                </td>
+              }
+              @if (visibleCols.paymentDate) { <td>{{ row.paymentDate }}</td> }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Action Buttons: Send Payment Reminder, Resend Invoice + Input Emails Field -->
+    <div class="reminder-action-bar">
+      <div class="email-target-group">
+        <label>Recipient Email (Optional — Resend to other Person in Charge):</label>
+        <input
+          type="email"
+          [(ngModel)]="additionalEmailInput"
+          placeholder="e.g. finance.pic@company.com (leave blank to use default)" />
+      </div>
+
+      <div class="reminder-btns">
+        <button type="button" class="btn-reminder" (click)="sendPaymentReminder()">
+          🔔 Send Payment Reminder
+        </button>
+        <button type="button" class="btn-resend" (click)="resendInvoice()">
+          ✉️ Resend Invoice
+        </button>
+      </div>
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert-err">{{ errorMessage }}</div>
+    }
+    @if (toastMessage) {
+      <div class="alert-ok">✓ {{ toastMessage }}</div>
+    }
+
+    <!-- Email Notification Log -->
+    <div class="log-section">
+      <div class="log-title">EMAIL NOTIFICATION LOG</div>
+      <div class="table-box">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>TIMESTAMP</th>
+              <th>INVOICE REFERENCE</th>
+              <th>RECIPIENT EMAIL</th>
+              <th>ACTION TYPE</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of emailLogs; track $index) {
+              <tr>
+                <td>{{ log.timestamp }}</td>
+                <td class="font-bold">{{ log.invoiceRef }}</td>
+                <td>{{ log.recipient }}</td>
+                <td><span class="log-tag">{{ log.actionType }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>

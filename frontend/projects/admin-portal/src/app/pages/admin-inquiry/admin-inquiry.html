@@ -1,0 +1,192 @@
+<div class="admin-inq-wrapper">
+  <!-- Senarai Pertanyaan Pelanggan -->
+  <section class="panel-card">
+    <div class="panel-head">
+      <div>
+        <h2>Customer Inquiries Queue</h2>
+        <p>Select a customer inquiry below to review scope, attachments, and generate quotation or response.</p>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>UNIQUE INQUIRY NO.</th>
+            <th>INQUIRY DATE</th>
+            <th>USER ID</th>
+            <th>CUSTOMER & COMPANY</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (inq of inquiries; track inq.inquiryNo) {
+            <tr
+              [class.row-active]="selectedInquiry.inquiryNo === inq.inquiryNo"
+              (click)="selectInquiry(inq)">
+              <td class="font-bold text-navy">{{ inq.inquiryNo }}</td>
+              <td>{{ inq.inquiryDate }}</td>
+              <td><span class="uid-pill">{{ inq.registeredUserId }}</span></td>
+              <td>
+                <div class="font-semibold">{{ inq.customerName }}</div>
+                <div class="sub-txt">{{ inq.companyName }}</div>
+              </td>
+              <td>
+                <span
+                  class="status-badge"
+                  [class.st-pending]="inq.status === 'Pending Review'"
+                  [class.st-quoted]="inq.status === 'Quoted (In-Scope)'"
+                  [class.st-declined]="inq.status === 'Declined (Out of Scope)'">
+                  {{ inq.status }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Panel Semakan & Tindakan Pentadbir -->
+  <section class="panel-card">
+    <div class="review-top-strip">
+      <div>
+        <span class="meta-chip">Inquiry No: <strong>{{ selectedInquiry.inquiryNo }}</strong></span>
+        <span class="meta-chip">Inquiry Date: <strong>{{ selectedInquiry.inquiryDate }}</strong></span>
+        <span class="meta-chip">Registered User ID: <strong>{{ selectedInquiry.registeredUserId }}</strong></span>
+      </div>
+    </div>
+
+    <!-- Contact Details (Based on Registered User ID) -->
+    <div class="sec-title">CONTACT DETAILS (BASED ON REGISTERED USER ID)</div>
+    <div class="contact-grid">
+      <div class="info-box">
+        <label>Customer Name</label>
+        <div>{{ selectedInquiry.customerName }}</div>
+      </div>
+      <div class="info-box">
+        <label>Company Name</label>
+        <div>{{ selectedInquiry.companyName }}</div>
+      </div>
+      <div class="info-box">
+        <label>Email</label>
+        <div>{{ selectedInquiry.email }}</div>
+      </div>
+      <div class="info-box">
+        <label>Address</label>
+        <div>{{ selectedInquiry.address }}</div>
+      </div>
+    </div>
+
+    <!-- Area to Review Inquiry Made by Customer + Attachment -->
+    <div class="sec-title" style="margin-top: 1.25rem;">INQUIRY DETAILS & ATTACHMENT REVIEW</div>
+    <div class="inquiry-review-box">
+      <p class="scope-text">{{ selectedInquiry.requestedScope }}</p>
+      <div class="attachment-bar">
+        <span>📎 Attached Document / Image: <strong>{{ selectedInquiry.attachmentName }}</strong></span>
+        <button type="button" class="btn-preview-att" (click)="showAttachmentPreview = !showAttachmentPreview">
+          {{ showAttachmentPreview ? 'Hide Preview' : 'Review Attachment' }}
+        </button>
+      </div>
+
+      @if (showAttachmentPreview) {
+        <div class="att-preview-pane">
+          [Document / Image Viewer Preview: <strong>{{ selectedInquiry.attachmentName }}</strong> — Verified readable by Admin]
+        </div>
+      }
+    </div>
+
+    <!-- Option Button: Out of Scope vs In-Scope -->
+    <div class="sec-title" style="margin-top: 1.35rem;">ADMIN SCOPE DETERMINATION</div>
+    <div class="option-toggle-row">
+      <label class="opt-card" [class.opt-selected-red]="scopeDecision === 'OUT_OF_SCOPE'">
+        <input type="radio" name="scopeOpt" value="OUT_OF_SCOPE" [(ngModel)]="scopeDecision" />
+        <div>
+          <strong>Out of Scope</strong>
+          <div class="opt-desc">Request falls outside MRB / G-TAC<sub>R</sub> laboratory testing capabilities.</div>
+        </div>
+      </label>
+
+      <label class="opt-card" [class.opt-selected-blue]="scopeDecision === 'IN_SCOPE'">
+        <input type="radio" name="scopeOpt" value="IN_SCOPE" [(ngModel)]="scopeDecision" />
+        <div>
+          <strong>In-Scope</strong>
+          <div class="opt-desc">Generate quotation form, assign test parameters/methods & link to Registration.</div>
+        </div>
+      </label>
+    </div>
+
+    <!-- Bahagian Dinamik Mengikut Pilihan -->
+    @if (scopeDecision === 'OUT_OF_SCOPE') {
+      <div class="out-scope-notice-box">
+        <div class="notice-lbl">Automated Email & Client Dashboard Notification Preview:</div>
+        <p>“{{ outOfScopeMessage }}”</p>
+      </div>
+    } @else {
+      <div class="in-scope-quote-box">
+        <div class="quote-bar-top">
+          <div>
+            <label>Generated Quotation Number</label>
+            <input type="text" [(ngModel)]="quotationNumber" class="qt-num-input" />
+          </div>
+
+          <div class="catalog-picker">
+            <select [(ngModel)]="selectedCatalogIdx">
+              @for (p of availableParameters; track p.parameter; let i = $index) {
+                <option [value]="i">{{ p.parameter }} ({{ p.method }}) — RM {{ p.price | number:'1.2-2' }}</option>
+              }
+            </select>
+            <button type="button" class="btn-add-param" (click)="addCatalogParameter()">+ Add Parameter</button>
+            <button type="button" class="btn-manual-param" (click)="addManualRow()">+ Manual Entry</button>
+          </div>
+        </div>
+
+        <div class="table-box">
+          <table class="adm-table">
+            <thead>
+              <tr>
+                <th style="width: 45px;">NO.</th>
+                <th>TEST PARAMETER</th>
+                <th>TEST METHOD</th>
+                <th style="width: 130px;">UNIT PRICE (RM)</th>
+                <th style="width: 85px;">QTY</th>
+                <th class="text-right">TOTAL (RM)</th>
+                <th style="width: 55px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of quoteItems; track $index) {
+                <tr>
+                  <td>{{ $index + 1 }}</td>
+                  <td><input type="text" [(ngModel)]="row.parameter" class="tbl-inp" placeholder="Parameter name" /></td>
+                  <td><input type="text" [(ngModel)]="row.testMethod" class="tbl-inp" placeholder="Method" /></td>
+                  <td><input type="number" [(ngModel)]="row.unitPriceRM" class="tbl-inp" /></td>
+                  <td><input type="number" min="1" [(ngModel)]="row.qty" class="tbl-inp" /></td>
+                  <td class="text-right font-bold">{{ (row.unitPriceRM * row.qty) | number:'1.2-2' }}</td>
+                  <td class="text-center">
+                    <button type="button" class="btn-del-row" (click)="removeQuoteRow($index)">✕</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="quote-total-strip">
+          Total Quoted Amount: <strong>RM {{ quotationTotalRM | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+    }
+
+    @if (toastMessage) {
+      <div class="toast-success">✓ {{ toastMessage }}</div>
+    }
+
+    <!-- Action Button: Submit -->
+    <div class="footer-submit-row">
+      <button type="button" class="btn-submit-decision" (click)="submitDecision()">
+        Submit
+      </button>
+    </div>
+  </section>
+</div>

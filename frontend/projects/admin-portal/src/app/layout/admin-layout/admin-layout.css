@@ -131,3 +131,5 @@
   flex: 1;
   padding: 1.5rem 2rem;
 }
+
+@media print { .admin-header, .admin-sidebar { display: none !important; } .admin-content { padding: 0 !important; } }

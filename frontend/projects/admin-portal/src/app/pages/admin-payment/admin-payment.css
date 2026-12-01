@@ -1,0 +1,315 @@
+.adm-pay-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.panel-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.sec-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.sec-header-row h2 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1.15rem;
+    color: #0f172a;
+}
+
+.sec-header-row p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #64748b;
+}
+
+.date-header-box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.date-header-box input,
+.date-cell-inp {
+    padding: 0.42rem 0.6rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.82rem;
+}
+
+.table-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+}
+
+.adm-table th {
+    background: #1e3a8a;
+    color: #fff;
+    font-size: 0.72rem;
+    padding: 0.72rem 0.8rem;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.adm-table th.sortable {
+    cursor: pointer;
+}
+
+.adm-table td {
+    padding: 0.72rem 0.8rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.adm-table tr.row-checked {
+    background: #eff6ff;
+}
+
+.font-bold {
+    font-weight: 700;
+}
+
+.font-medium {
+    font-weight: 500;
+}
+
+.text-navy {
+    color: #1e3a8a;
+}
+
+.text-right {
+    text-align: right !important;
+}
+
+.btn-distribute {
+    background: #047857;
+    color: #fff;
+    border: none;
+    padding: 0.45rem 0.95rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-distribute:disabled {
+    background: #cbd5e1;
+    color: #475569;
+    cursor: default;
+}
+
+.col-vis-wrapper {
+    position: relative;
+}
+
+.btn-col-toggle {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.col-dropdown {
+    position: absolute;
+    right: 0;
+    top: 110%;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.75rem;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 190px;
+    font-size: 0.8rem;
+}
+
+.search-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+}
+
+.search-filter-bar input {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    min-width: 190px;
+}
+
+.btn-search {
+    background: #1e3a8a;
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1.1rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-reset {
+    background: #e2e8f0;
+    color: #334155;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bill-pill {
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.bill-paid {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.bill-pending {
+    background: #fef9c3;
+    color: #a16207;
+}
+
+.age-pill {
+    background: #f1f5f9;
+    padding: 0.2rem 0.55rem;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.age-overdue {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.reminder-action-bar {
+    margin-top: 1.1rem;
+    padding: 0.9rem 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.email-target-group {
+    flex: 1;
+    min-width: 260px;
+}
+
+.email-target-group label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.3rem;
+}
+
+.email-target-group input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.84rem;
+}
+
+.reminder-btns {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.btn-reminder {
+    background: #ea580c;
+    color: #fff;
+    border: none;
+    padding: 0.55rem 1rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-resend {
+    background: #1e3a8a;
+    color: #fff;
+    border: none;
+    padding: 0.55rem 1rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.alert-err {
+    margin-top: 0.85rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 0.7rem;
+    border-radius: 6px;
+    font-size: 0.83rem;
+}
+
+.alert-ok {
+    margin-top: 0.85rem;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    color: #166534;
+    padding: 0.7rem;
+    border-radius: 6px;
+    font-size: 0.83rem;
+}
+
+.log-section {
+    margin-top: 1.4rem;
+}
+
+.log-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.4px;
+}
+
+.log-tag {
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 0.2rem 0.55rem;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    font-weight: 600;
+}

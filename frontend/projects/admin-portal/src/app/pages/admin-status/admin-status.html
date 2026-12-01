@@ -1,0 +1,143 @@
+<div class="adm-status-wrapper">
+  <!-- Main Workflow Progress Tracker -->
+  <section class="panel-card">
+    <div class="top-search-row">
+      <div>
+        <h2>Review Application Status (Segregated by Laboratory)</h2>
+        <p>Track real-time test item progress across assigned laboratories.</p>
+      </div>
+
+      <div class="search-inputs">
+        <input type="text" [(ngModel)]="regSearch" placeholder="Registration Number..." />
+        <input type="text" [(ngModel)]="customerRefSearch" placeholder="Customer Ref (PO/Letter)..." />
+        <button type="button" class="btn-search" (click)="searchRecords()">Search</button>
+      </div>
+    </div>
+
+    <div class="tracked-banner">
+      <div>
+        <span>Tracking: <strong>{{ activeRecord.testItemRefNo }}</strong></span>
+        <span class="sep">|</span>
+        <span>Customer Ref: <strong>{{ activeRecord.customerRef }}</strong> (PO Date: {{ activeRecord.poLetterDate }})</span>
+        <span class="sep">|</span>
+        <span>Laboratory: <strong>{{ activeRecord.laboratory }}</strong></span>
+      </div>
+      <span class="status-pill" [class]="getBadgeClass(activeRecord.currentStatus)">
+        {{ activeRecord.currentStatus }}
+      </span>
+    </div>
+
+    <!-- Horizontal Stepper -->
+    <div class="stepper-grid">
+      @for (st of stages; track st; let idx = $index) {
+        <div
+          class="step-node"
+          [class.step-done]="idx < activeStepIndex && activeRecord.currentStatus !== 'Cancel'"
+          [class.step-now]="idx === activeStepIndex"
+          [class.step-cancel]="st === 'Cancel' && activeRecord.currentStatus === 'Cancel'">
+          <div class="node-dot">{{ idx + 1 }}</div>
+          <div class="node-lbl">{{ st }}</div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Active Test Item Data Grid -->
+  <section class="panel-card">
+    <div class="filter-bar">
+      <div class="tab-strip">
+        <button type="button" class="tab-btn" [class.tab-on]="selectedStageFilter === 'All'" (click)="selectedStageFilter = 'All'">
+          All ({{ records.length }})
+        </button>
+        @for (st of stages; track st) {
+          <button type="button" class="tab-btn" [class.tab-on]="selectedStageFilter === st" (click)="selectedStageFilter = st">
+            {{ st }}
+          </button>
+        }
+      </div>
+
+      <div class="right-filters">
+        <select [(ngModel)]="selectedLabFilter">
+          <option value="All">All Laboratories</option>
+          <option value="Agroanalytical">Agroanalytical</option>
+          <option value="Physical Testing Laboratory (PTL)">Physical Testing Laboratory (PTL)</option>
+          <option value="Chemical & Latex Laboratory (CLL)">Chemical & Latex Laboratory (CLL)</option>
+          <option value="Metrology & Calibration Laboratory (MCL)">Metrology & Calibration Laboratory (MCL)</option>
+        </select>
+
+        <select [(ngModel)]="selectedStageFilter">
+          <option value="All">All Statuses</option>
+          @for (st of stages; track st) {
+            <option [value]="st">{{ st }}</option>
+          }
+        </select>
+
+        <button type="button" class="btn-refresh" (click)="refreshLive()">
+          <span [class.spinning]="isRefreshing">↻</span> Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="sync-strip">
+      <span class="green-dot"></span>
+      <span>Asynchronous Live Sync Active — Last updated: <strong>{{ lastSyncTime }}</strong></span>
+    </div>
+
+    <div class="table-box">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>TEST ITEM REFERENCE NO.</th>
+            <th>CUSTOMER REF (PO DATE)</th>
+            <th>LABORATORY</th>
+            <th>CURRENT STATUS</th>
+            <th>LAST UPDATED TIMESTAMP</th>
+            <th class="text-center">COMPLETED REPORT</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rec of filteredRecords; track rec.testItemRefNo) {
+            <tr [class.row-active]="activeRecord.testItemRefNo === rec.testItemRefNo" (click)="activeRecord = rec">
+              <td class="font-bold text-navy">{{ rec.testItemRefNo }}</td>
+              <td>{{ rec.customerRef }} <span class="sub-txt">({{ rec.poLetterDate }})</span></td>
+              <td class="font-medium">{{ rec.laboratory }}</td>
+              <td>
+                <span class="status-pill" [class]="getBadgeClass(rec.currentStatus)">
+                  {{ rec.currentStatus }}
+                </span>
+              </td>
+              <td class="sub-txt">{{ rec.lastUpdated }}</td>
+              <td class="text-center">
+                @if (rec.currentStatus === 'Report Issued') {
+                  <button type="button" class="btn-view-rep" (click)="viewingReport = rec; $event.stopPropagation()">
+                    📄 View Report
+                  </button>
+                } @else {
+                  <span>—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Completed Report Viewer Modal -->
+@if (viewingReport) {
+  <div class="modal-backdrop" (click)="viewingReport = null">
+    <div class="rep-modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Completed Report Viewer — {{ viewingReport.reportNo }}</h3>
+        <button type="button" class="btn-x" (click)="viewingReport = null">✕</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Test Item Reference:</strong> {{ viewingReport.testItemRefNo }}</p>
+        <p><strong>Assigned Laboratory:</strong> {{ viewingReport.laboratory }}</p>
+        <p><strong>Scope:</strong> {{ viewingReport.parameterSummary }}</p>
+        <p><strong>Issued Timestamp:</strong> {{ viewingReport.lastUpdated }}</p>
+      </div>
+    </div>
+  </div>
+}
