@@ -1,11 +1,77 @@
-@LIMS.API_HostAddress = http://localhost:5189
+### Sample requests. See docs/sharedContract.md for every field and error code.
+@api = http://localhost:5189
+@v1 = {{api}}/api/v1
 
 ### Health (API + database)
-GET {{LIMS.API_HostAddress}}/health
+GET {{api}}/health
 
 ### OpenAPI document (Development only)
-GET {{LIMS.API_HostAddress}}/openapi/v1.json
+GET {{api}}/openapi/v1.json
 
 ### Active service units
-GET {{LIMS.API_HostAddress}}/api/v1/units
-Accept: application/json
+GET {{v1}}/units
+
+### Register a customer (then open the .eml in App_Data/dev-mail and click the link)
+POST {{v1}}/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Aisyah",
+  "lastName": "Rahman",
+  "email": "aisyah@example.com",
+  "password": "Rubber2026x",
+  "countryIso": "MY",
+  "dialCode": "+60",
+  "contactNumber": "12-345 6789",
+  "company": "Contoh Sdn Bhd",
+  "addressLine1": "Lot 1, Jalan Getah",
+  "addressLine2": null,
+  "postcode": "47000",
+  "city": "Sungai Buloh",
+  "state": "Selangor",
+  "myLesenId": null
+}
+
+### Customer login (development uses Google's reCAPTCHA test keys: any token passes)
+# @name customerLogin
+POST {{v1}}/auth/login
+Content-Type: application/json
+
+{ "email": "aisyah@example.com", "password": "Rubber2026x", "recaptchaToken": "dev", "rememberMe": false }
+
+### Current user
+GET {{v1}}/auth/me
+Authorization: Bearer {{customerLogin.response.body.accessToken}}
+
+### Refresh tokens
+POST {{v1}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{customerLogin.response.body.refreshToken}}" }
+
+### Forgot password (temporary password goes to App_Data/dev-mail)
+POST {{v1}}/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "aisyah@example.com" }
+
+### Staff login (seeded System Manager; password is in App_Data/dev-mail on first run)
+# @name staffLogin
+POST {{v1}}/auth/staff/login
+Content-Type: application/json
+
+{ "login": "sysadmin@lgm.gov.my", "password": "<from dev-mail>" }
+
+### Change password (required after first staff login)
+POST {{v1}}/auth/change-password
+Authorization: Bearer {{staffLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{ "currentPassword": "<from dev-mail>", "newPassword": "<choose one>" }
+
+### List staff (System Manager, after the password change: use the token it returns)
+GET {{v1}}/admin/staff
+Authorization: Bearer <access token>
+
+### MyLesen lookup (stub data: ML-000001, ML-000002)
+GET {{v1}}/mylesen/ML-000001

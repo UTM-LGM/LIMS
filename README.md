@@ -13,6 +13,7 @@ Pastikan persekitaran pembangunan tempatan mempunyai versi perisian yang serasi:
 ```text
 LIMS/
 ├── backend/                  # .NET 9 Web API (LIMS.API)
+├── docs/sharedContract.md    # Kontrak API: endpoint, model, kod ralat (rujukan frontend & backend)
 ├── frontend/                 # Angular 22 Workspace
 │   └── projects/
 │       ├── user-portal/      # Portal utama pengguna makmal
@@ -55,6 +56,12 @@ Jalankan ketiga-tiga servis secara serentak menggunakan terminal berasingan:
   dotnet run --project src/LIMS.API
   ```
   API: `http://localhost:5189` · Health: `/health` · OpenAPI: `/openapi/v1.json` · Ujian: `dotnet test` (dalam `backend`)
+
+  Dalam mod Development, API akan:
+  - menjalankan *migration* secara automatik dan mencipta akaun System Manager `sysadmin@lgm.gov.my` pada kali pertama;
+  - **tidak** menghantar emel sebenar. Semua emel (pautan pengesahan, kata laluan sementara) disimpan sebagai fail `.eml` dalam `backend/src/LIMS.API/App_Data/dev-mail/`.
+
+  Untuk berkongsi API dengan pasukan frontend melalui **Dev Tunnels**, lihat [docs/sharedContract.md §1.1](docs/sharedContract.md#11-running-the-api-through-dev-tunnels-backend-developer).
 
 * **Terminal 4 — Lab Portal (`http://localhost:4202`):**
   ```powershell
