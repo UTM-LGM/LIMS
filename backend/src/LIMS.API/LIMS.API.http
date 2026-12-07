@@ -1,0 +1,11 @@
+@LIMS.API_HostAddress = http://localhost:5189
+
+### Health (API + database)
+GET {{LIMS.API_HostAddress}}/health
+
+### OpenAPI document (Development only)
+GET {{LIMS.API_HostAddress}}/openapi/v1.json
+
+### Active service units
+GET {{LIMS.API_HostAddress}}/api/v1/units
+Accept: application/json
