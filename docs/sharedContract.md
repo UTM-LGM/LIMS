@@ -514,7 +514,7 @@ The backend has finer internal statuses that map onto these; the mapping will be
 
 1. `shared-ui`: `apiBaseUrl` config, an auth service (token storage per §3.1, refresh, logout), an HTTP interceptor (Bearer header, `X-Tunnel-Skip-AntiPhishing-Page`, 401 → refresh → retry), route guards by role and `mustChangePassword`, a `ProblemDetails` → form-error helper using `errors` keys.
 2. **user-portal register:** send the fields in §5; map `errors.*` onto the form; align the client password rule with §3.5; wire *Search by MyLesen ID* to the MyLesen endpoint; after `201`, show "check your email".
-3. **user-portal login:** send `recaptchaToken`; handle `?emailVerified=true|false`; handle the error table in §5 (resend-verification button for `email_not_verified`).
+3. **user-portal login:** remove the *Continue with MyLesen Account* button (D10); send `recaptchaToken`; handle `?emailVerified=true|false`; handle the error table in §5 (resend-verification button for `email_not_verified`).
 4. **forgot-password:** call the endpoint; neutral success message (§5).
 5. **New: change-password screen** in all three portals (§3.4).
 6. **admin-portal / lab-portal login:** `POST /auth/staff/login` with `login` = *Staff ID / Email*; check roles for the portal.
@@ -528,13 +528,14 @@ The backend has finer internal statuses that map onto these; the mapping will be
 |---|---|---|---|
 | D1 | Database | **SQL Server**; LocalDB for development | Decided by the team (2026-12-07) |
 | D2 | Dev hosting | API runs locally and is shared through **Microsoft Dev Tunnels** | Decided by the team (2026-12-07) |
-| D3 | Customer password | Customer **chooses** the password at registration; email ownership is proven by a verification link | URS 4.1.1 says user ID + password are emailed, but the register UI already has password fields. Confirm with BKPT |
-| D4 | User ID | Customer user ID = email; staff user ID = staff ID (or email) | URS 4.1.2 implies a separate user ID; the login UI uses email. Confirm |
+| D3 | Customer password | Customer **chooses** the password at registration; email ownership is proven by a verification link | ✅ Confirmed 2026-12-07. Replaces URS 4.1.1 "user ID and password are emailed" |
+| D4 | User ID | Customer email is both the **user ID and the user name**, unique across all accounts (case-insensitive). Staff user ID = staff ID (or email) | ✅ Confirmed 2026-12-07. No separate customer user ID (replaces URS 4.1.2). A second registration with the same email returns `409 email_already_registered` |
 | D5 | Forgot password | Temporary password emailed (URS 4.1.2), valid 30 min, old password keeps working until it is used, change forced | Prevents others from locking a customer out |
 | D6 | CAPTCHA | Customer login only, as in the UI. Register, forgot-password and MyLesen are rate-limited instead | Revisit if spam registrations appear |
-| D7 | MyLesen lookup | Anonymous and rate-limited, **stub data** | ⚠ When the real MyLesen is connected, an anonymous lookup would expose company details to anyone guessing IDs. Decide then: require email confirmation, return partial data, or make it a post-login step |
+| D7 | MyLesen lookup | Used **only on the register form**, so a customer can register under their company: the MyLesen ID pre-fills the company details. Anonymous and rate-limited, **stub data** | ✅ Purpose confirmed 2026-12-07. Open for the real integration: return company fields only (the stub also returns a person's name and email), and keep rate limiting so ID guessing can't scrape company records |
 | D8 | Staff accounts | Created by a System Manager; must use an `@lgm.gov.my` email | URS 4.1. SSO with LGM Microsoft 365 can replace staff passwords later without changing the portal contract (still JWT) |
 | D9 | Refresh tokens | Returned in the JSON body (not cookies) | Cookies don't work reliably across `localhost` portals and a tunnel domain. Revisit for production if API and portals share a domain |
+| D10 | MyLesen login | **No login with MyLesen.** Customers always sign in with email + password (§5) | ✅ Confirmed 2026-12-07. The "Continue with MyLesen Account" button on the user-portal login page must be removed |
 
 ---
 
@@ -544,3 +545,4 @@ The backend has finer internal statuses that map onto these; the mapping will be
 |---|---|---|
 | 2026-12-07 | `chore/backend-foundation` ([#2](https://github.com/UTM-LGM/LIMS/pull/2)) | B0: `GET /health`, `GET /api/v1/units`, ProblemDetails errors, CORS for 4200–4202, OpenAPI |
 | 2026-12-07 | `feat/auth` | B1: all `/api/v1/auth/*` endpoints, `/api/v1/admin/staff`, `/api/v1/mylesen/{id}` (stub), roles, JWT + refresh tokens, rate limiting, dev seed, Dev Tunnels support. This contract created |
+| 2026-12-07 | `chore/confirm-auth-decisions` | Confirmed D3, D4 and D7 (purpose); added D10 (no MyLesen login). No endpoint changes |
