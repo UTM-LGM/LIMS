@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ChangePassword, authGuard, guestGuard, signedInGuard } from 'shared-ui';
 import { LabLayout } from './layout/lab-layout/lab-layout';
 import { LabLogin } from './pages/lab-login/lab-login';
 import { LabHome } from './pages/lab-home/lab-home';
@@ -9,17 +10,19 @@ import { LabStatus } from './pages/lab-status/lab-status';
 import { LabDashboard } from './pages/lab-dashboard/lab-dashboard';
 
 export const routes: Routes = [
-  { path: 'login', component: LabLogin },
+  { path: 'login', component: LabLogin, canActivate: [guestGuard] },
+  { path: 'change-password', component: ChangePassword, canActivate: [signedInGuard] },
   {
     path: '',
     component: LabLayout,
+    canActivate: [authGuard],
     children: [
       { path: '', component: LabHome },
       { path: 'service-request', component: LabServiceRequest },
-      { path: 'testing', component: LabTesting },             // placeholder 7.3
-      { path: 'report-certificate', component: LabReportCertificate },  // placeholder 7.4
-      { path: 'status', component: LabStatus },              // placeholder 7.5
-      { path: 'dashboard', component: LabDashboard }            // placeholder 7.6
+      { path: 'testing', component: LabTesting },
+      { path: 'report-certificate', component: LabReportCertificate },
+      { path: 'status', component: LabStatus },
+      { path: 'dashboard', component: LabDashboard }
     ]
   },
   { path: '**', redirectTo: '' }

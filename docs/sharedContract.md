@@ -512,6 +512,8 @@ The backend has finer internal statuses that map onto these; the mapping will be
 
 ## 10. Frontend to-do for B1 (switching auth from mock to live)
 
+✅ **Done in `feat/frontend-auth`** (all items below). Shared code lives in `frontend/projects/shared-ui` (`AuthService`, `limsAuthInterceptor`, `authGuard`/`guestGuard`/`signedInGuard`, `StaffLogin`, `ChangePassword`); each portal sets its API origin in `src/environments/environment.ts`.
+
 1. `shared-ui`: `apiBaseUrl` config, an auth service (token storage per §3.1, refresh, logout), an HTTP interceptor (Bearer header, `X-Tunnel-Skip-AntiPhishing-Page`, 401 → refresh → retry), route guards by role and `mustChangePassword`, a `ProblemDetails` → form-error helper using `errors` keys.
 2. **user-portal register:** send the fields in §5; map `errors.*` onto the form; align the client password rule with §3.5; wire *Search by MyLesen ID* to the MyLesen endpoint; after `201`, show "check your email".
 3. **user-portal login:** remove the *Continue with MyLesen Account* button (D10); send `recaptchaToken`; handle `?emailVerified=true|false`; handle the error table in §5 (resend-verification button for `email_not_verified`).
@@ -546,3 +548,4 @@ The backend has finer internal statuses that map onto these; the mapping will be
 | 2026-12-07 | `chore/backend-foundation` ([#2](https://github.com/UTM-LGM/LIMS/pull/2)) | B0: `GET /health`, `GET /api/v1/units`, ProblemDetails errors, CORS for 4200–4202, OpenAPI |
 | 2026-12-07 | `feat/auth` | B1: all `/api/v1/auth/*` endpoints, `/api/v1/admin/staff`, `/api/v1/mylesen/{id}` (stub), roles, JWT + refresh tokens, rate limiting, dev seed, Dev Tunnels support. This contract created |
 | 2026-12-07 | `chore/confirm-auth-decisions` | Confirmed D3, D4 and D7 (purpose); added D10 (no MyLesen login). No endpoint changes |
+| 2026-12-07 | `feat/frontend-auth` | Frontend: all three portals use the live auth endpoints (§10 done). No endpoint changes |

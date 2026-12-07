@@ -36,38 +36,6 @@
   padding: 1.75rem;
 }
 
-.btn-mylesen {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  background: #ffffff;
-  color: #1e293b;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-mylesen:hover {
-  background: #f8fafc;
-  border-color: #1e3a8a;
-}
-
-.badge-mrb {
-  background: #0f766e;
-  color: #ffffff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-}
-
 .mylesen-alert {
   margin-top: 0.75rem;
   padding: 0.75rem;
@@ -201,6 +169,7 @@ input:focus, textarea:focus, select:focus {
   .form-grid {
     grid-template-columns: 1fr;
   }
+
 }
 
 .error-alert {
@@ -345,4 +314,61 @@ select {
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 14px 14px;
+}
+
+.mylesen-lookup {
+  margin-bottom: 0.5rem;
+}
+
+.mylesen-lookup label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.4rem;
+}
+
+.mylesen-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mylesen-row input {
+  flex: 1;
+}
+
+.btn-mylesen-search {
+  padding: 0 1rem;
+  background: #0f172a;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 0.25rem;
+  color: #1d4ed8;
+  font-weight: 600;
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.password-hint,
+.sub-note {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.btn-register:disabled,
+.btn-mylesen-search:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

@@ -81,6 +81,8 @@ Jalankan ketiga-tiga servis secara serentak menggunakan terminal berasingan:
   ng serve admin-portal --port 4201
   ```
 
+**Sambungan portal ke API:** setiap portal membaca alamat API daripada `frontend/projects/<portal>/src/environments/environment.ts` (lalai `http://localhost:5189`). Jika API dijalankan di komputer rakan melalui Dev Tunnels, tukar `apiBaseUrl` kepada URL tunnel tersebut (jangan *commit* URL peribadi). Kod log masuk, token dan *guard* dikongsi dalam `shared-ui`.
+
 ---
 
 ## Panduan Kolaborasi

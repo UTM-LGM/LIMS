@@ -1,9 +1,10 @@
-import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { allCountries } from 'country-telephone-data';
 import { AsYouType, CountryCode, isPossiblePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 import { State, IState } from 'country-state-city';
+import { ApiProblem, AuthService, allFieldErrors, passwordPolicyError, problemMessage } from 'shared-ui';
 
 @Component({
   selector: 'app-register',
@@ -15,9 +16,20 @@ export class Register {
   @ViewChild('phoneWrapper') phoneWrapper!: ElementRef;
   @ViewChild('countryWrapper') countryWrapper!: ElementRef;
 
-  myLesenNotice = false;
-  isSubmitted = false;
-  formError = '';
+  private readonly auth = inject(AuthService);
+
+  protected readonly isSubmitted = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly formError = signal('');
+  protected readonly verificationEmailSent = signal(true);
+  protected readonly resendNotice = signal('');
+
+  // MyLesen lookup (URS 4.1.1): registers the customer under their company by pre-filling the company details.
+  myLesenSearchId = '';
+  protected readonly myLesenBusy = signal(false);
+  protected readonly myLesenMessage = signal('');
+  protected readonly myLesenError = signal('');
+  private linkedMyLesenId: string | null = null;
 
   isDialDropdownOpen = false;
   dialSearchQuery = '';
@@ -165,8 +177,54 @@ export class Register {
       : '';
   }
 
-  registerWithMyLesen() {
-    this.myLesenNotice = true;
+  async searchMyLesen() {
+    const id = this.myLesenSearchId.trim();
+    this.myLesenMessage.set('');
+    this.myLesenError.set('');
+    if (!id) {
+      this.myLesenError.set('Enter your MyLesen ID.');
+      return;
+    }
+    this.myLesenBusy.set(true);
+    try {
+      const record = await this.auth.lookupMyLesen(id);
+      const country = this.countryList.find((c: any) => c.iso === record.countryIso.toUpperCase());
+      if (country) {
+        this.selectCountry(country);
+      }
+      this.formData.company = record.company;
+      this.formData.addressLine1 = record.addressLine1;
+      this.formData.addressLine2 = record.addressLine2 ?? '';
+      this.formData.postcode = record.postcode;
+      this.formData.city = record.city;
+      this.formData.state = record.state;
+      this.linkedMyLesenId = record.myLesenId;
+      this.myLesenMessage.set(`Company details filled from MyLesen (${record.myLesenId}). Please complete your personal details below.`);
+    } catch (e) {
+      const problem = e as ApiProblem;
+      this.linkedMyLesenId = null;
+      this.myLesenError.set(
+        problem.code === 'mylesen_not_found' ? 'No MyLesen record found for this ID.' : problemMessage(problem)
+      );
+    } finally {
+      this.myLesenBusy.set(false);
+    }
+  }
+
+  clearMyLesen() {
+    this.linkedMyLesenId = null;
+    this.myLesenSearchId = '';
+    this.myLesenMessage.set('');
+    this.myLesenError.set('');
+  }
+
+  async resendVerification() {
+    try {
+      await this.auth.resendVerification(this.formData.email.trim());
+      this.resendNotice.set('A new verification email has been sent if your account still needs verifying.');
+    } catch (e) {
+      this.resendNotice.set(problemMessage(e as ApiProblem));
+    }
   }
 
   onCountryChange() {
@@ -185,7 +243,13 @@ export class Register {
     }
   }
 
-  onSubmit() {
+  /** ISO code of the selected country (the dial code can differ from it). */
+  private countryIso(): string {
+    const match = this.countryList.find((c: any) => c.name === this.formData.country);
+    return (match?.iso ?? this.formData.selectedIso).toUpperCase();
+  }
+
+  async onSubmit() {
     if (
       !this.formData.firstName.trim() ||
       !this.formData.lastName.trim() ||
@@ -200,39 +264,71 @@ export class Register {
       !this.formData.password ||
       !this.formData.confirmPassword
     ) {
-      this.formError = 'Please fill in all mandatory fields marked with (*).';
+      this.formError.set('Please fill in all mandatory fields marked with (*).');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(this.formData.email.trim())) {
-      this.formError = 'Please enter a valid email address.';
+      this.formError.set('Please enter a valid email address.');
       return;
     }
 
     const digitsOnly = this.formData.contactNumber.replace(/\D/g, '');
     const fullNumber = `${this.formData.dialCode}${digitsOnly}`;
     if (!isValidPhoneNumber(fullNumber, this.formData.selectedIso) && !isPossiblePhoneNumber(fullNumber, this.formData.selectedIso)) {
-      this.formError = `Please enter a valid ${this.formData.selectedIso} contact number.`;
+      this.formError.set(`Please enter a valid ${this.formData.selectedIso} contact number.`);
       return;
     }
 
     if (this.formData.country === 'Malaysia' && !/^\d{5}$/.test(this.formData.postcode.trim())) {
-      this.formError = 'Please enter a valid 5-digit Malaysian postcode.';
+      this.formError.set('Please enter a valid 5-digit Malaysian postcode.');
       return;
     }
 
-    if (this.formData.password.length < 8) {
-      this.formError = 'Password must be at least 8 characters long.';
+    const passwordError = passwordPolicyError(this.formData.password);
+    if (passwordError) {
+      this.formError.set(passwordError);
       return;
     }
 
     if (this.formData.password !== this.formData.confirmPassword) {
-      this.formError = 'Passwords do not match. Please re-enter.';
+      this.formError.set('Passwords do not match. Please re-enter.');
       return;
     }
 
-    this.formError = '';
-    this.isSubmitted = true;
+    this.formError.set('');
+    this.busy.set(true);
+    try {
+      const response = await this.auth.register({
+        firstName: this.formData.firstName.trim(),
+        lastName: this.formData.lastName.trim(),
+        email: this.formData.email.trim(),
+        password: this.formData.password,
+        countryIso: this.countryIso(),
+        dialCode: this.formData.dialCode,
+        contactNumber: this.formData.contactNumber.replace(/[^\d -]/g, '').trim(),
+        company: this.formData.company.trim(),
+        addressLine1: this.formData.addressLine1.trim(),
+        addressLine2: this.formData.addressLine2.trim() || null,
+        postcode: this.formData.postcode.trim(),
+        city: this.formData.city.trim(),
+        state: this.formData.state.trim(),
+        myLesenId: this.linkedMyLesenId
+      });
+      this.verificationEmailSent.set(response.verificationEmailSent);
+      this.isSubmitted.set(true);
+    } catch (e) {
+      const problem = e as ApiProblem;
+      if (problem.code === 'email_already_registered') {
+        this.formError.set('This email is already registered. Sign in, or use Forgot password if you cannot remember it.');
+      } else if (allFieldErrors(problem).length > 0) {
+        this.formError.set(allFieldErrors(problem).join(' '));
+      } else {
+        this.formError.set(problemMessage(problem, 'Registration failed. Please try again.'));
+      }
+    } finally {
+      this.busy.set(false);
+    }
   }
 }
