@@ -32,7 +32,10 @@ Selepas melakukan `git clone <repo-url>`, jalankan pemasangan pakej berikut di k
 ```powershell
 cd backend
 dotnet restore
+dotnet tool restore
+dotnet ef database update -p src/LIMS.Infrastructure -s src/LIMS.API
 ```
+Pangkalan data pembangunan menggunakan SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, pangkalan data `LIMS_Dev`), seperti dalam `src/LIMS.API/appsettings.Development.json`.
 
 **2. Frontend (Angular 22)**
 ```powershell
@@ -49,7 +52,14 @@ Jalankan ketiga-tiga servis secara serentak menggunakan terminal berasingan:
 * **Terminal 1 — Backend API:**
   ```powershell
   cd backend
-  dotnet run
+  dotnet run --project src/LIMS.API
+  ```
+  API: `http://localhost:5189` · Health: `/health` · OpenAPI: `/openapi/v1.json` · Ujian: `dotnet test` (dalam `backend`)
+
+* **Terminal 4 — Lab Portal (`http://localhost:4202`):**
+  ```powershell
+  cd frontend
+  ng serve lab-portal --port 4202
   ```
 
 * **Terminal 2 — User Portal (`http://localhost:4200`):**
