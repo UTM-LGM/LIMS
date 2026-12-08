@@ -1,0 +1,158 @@
+/* Shared look for the auth screens that live in shared-ui (staff login, change password). */
+:host {
+  display: block;
+}
+
+.lims-auth-bg {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  font-family: inherit;
+}
+
+.lims-auth-bg.light {
+  min-height: auto;
+  background: transparent;
+  padding: 3rem 1.5rem;
+}
+
+.lims-auth-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 12px;
+  padding: 2.25rem 2rem;
+  box-shadow: 0 20px 35px rgba(0, 0, 0, 0.35);
+}
+
+.light .lims-auth-card {
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+  border: 1px solid #e2e8f0;
+}
+
+.lims-badge {
+  display: inline-block;
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  margin-bottom: 0.85rem;
+}
+
+h1 {
+  margin: 0 0 0.3rem 0;
+  font-size: 1.3rem;
+  color: #0f172a;
+}
+
+.subtitle {
+  margin: 0 0 1.5rem 0;
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+.form-group {
+  margin-bottom: 1.1rem;
+}
+
+label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.35rem;
+}
+
+input[type='text'],
+input[type='password'] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.62rem 0.8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 0.88rem;
+}
+
+input:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+.field-error {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  color: #b91c1c;
+}
+
+.hint {
+  margin-top: 0.3rem;
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: #334155;
+  margin-bottom: 1.1rem;
+}
+
+.alert {
+  padding: 0.65rem 0.8rem;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.alert.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.alert.info {
+  background: #eff6ff;
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 0.72rem;
+  background: #1e3a8a;
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-link {
+  margin-top: 1rem;
+  background: none;
+  border: none;
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.form-intro {
+  margin: 0 0 1rem 0;
+}

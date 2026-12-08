@@ -1,27 +1,15 @@
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { StaffLogin } from 'shared-ui';
 
+/** Admin-portal sign-in: Admin and System Manager roles (docs/sharedContract.md §3.3). */
 @Component({
   selector: 'app-admin-login',
-  imports: [FormsModule, RouterLink],
-  templateUrl: './admin-login.html',
-  styleUrl: './admin-login.css'
+  imports: [StaffLogin],
+  template: `
+    <lims-staff-login
+      badge="STAFF & ADMINISTRATOR PORTAL"
+      subtitle="Authorised UKA / unit administrators and System Managers only"
+      buttonLabel="Sign in to Admin Console" />
+  `,
 })
-export class AdminLogin {
-  staffIdOrEmail = '';
-  password = '';
-  errorMessage = '';
-
-  constructor(private router: Router) {}
-
-  onAdminLogin() {
-    if (!this.staffIdOrEmail.trim() || !this.password) {
-      this.errorMessage = 'Please enter your MRB Staff ID / Email and password.';
-      return;
-    }
-
-    this.errorMessage = '';
-    this.router.navigate(['/']);
-  }
-}
+export class AdminLogin {}

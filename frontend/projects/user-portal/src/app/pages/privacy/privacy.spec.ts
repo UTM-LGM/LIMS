@@ -1,3 +1,7 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { provideLimsTestConfig } from 'shared-ui';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Privacy } from './privacy';
 
@@ -8,6 +12,7 @@ describe('Privacy', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Privacy],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), provideLimsTestConfig()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Privacy);

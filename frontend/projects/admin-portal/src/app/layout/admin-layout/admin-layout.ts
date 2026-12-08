@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from 'shared-ui';
 
 @Component({
   selector: 'app-admin-layout',
@@ -8,7 +9,10 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
   styleUrl: './admin-layout.css'
 })
 export class AdminLayout {
-  adminUserId = 'MIZA';
+  private readonly auth = inject(AuthService);
+
+  /** Logged-in user ID shown in the header (URS 5.1 / 6.1 / 7.1). */
+  readonly adminUserId = this.auth.displayUserId;
 
   adminMenuItems = [
     { label: 'Inquiry', route: '/inquiry', icon: '📄' },
@@ -18,9 +22,7 @@ export class AdminLayout {
     { label: 'Dashboard', route: '/dashboard', icon: '📊' }
   ];
 
-  constructor(private router: Router) { }
-
   logout() {
-    this.router.navigate(['/login']);
+    void this.auth.logout();
   }
 }

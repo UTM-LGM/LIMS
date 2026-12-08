@@ -26,7 +26,7 @@ jobs:
           dotnet ef migrations has-pending-model-changes -p src/LIMS.Infrastructure -s src/LIMS.API --configuration Release --no-build
 
   frontend:
-    name: Frontend (build all projects)
+    name: Frontend (build + test all projects)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -43,3 +43,7 @@ jobs:
       - run: npx ng build user-portal
       - run: npx ng build admin-portal
       - run: npx ng build lab-portal
+      - run: npx ng test shared-ui --watch=false
+      - run: npx ng test user-portal --watch=false
+      - run: npx ng test admin-portal --watch=false
+      - run: npx ng test lab-portal --watch=false

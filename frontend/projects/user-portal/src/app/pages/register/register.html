@@ -1,25 +1,34 @@
 <div class="auth-container">
     <div class="auth-card">
-        @if (!isSubmitted) {
+        @if (!isSubmitted()) {
         <div class="card-body">
             <div class="auth-heading">
                 <h2>Create your account</h2>
             </div>
 
-            <!-- Butang SSO / Integrasi MyLesen -->
-            <button type="button" class="btn-mylesen" (click)="registerWithMyLesen()">
-                <span class="badge-mrb">MRB</span> Continue with MyLesen Account
-            </button>
-
-            @if (myLesenNotice) {
-            <div class="mylesen-alert">
-                ℹ️ <strong>MyLesen SSO (Next Phase):</strong> Existing MyLesen license holders will be redirected to the
-                MyLesen portal for instant verification.
+            <!-- MyLesen lookup (URS 4.1.1): register under your company -->
+            <div class="mylesen-lookup">
+                <label for="myLesenId">Registering for a company with a MyLesen ID? <span class="optional-tag">(Optional)</span></label>
+                <div class="mylesen-row">
+                    <input id="myLesenId" type="text" [(ngModel)]="myLesenSearchId" name="myLesenSearchId"
+                        placeholder="e.g. ML-000001" (keydown.enter)="$event.preventDefault(); searchMyLesen()" />
+                    <button type="button" class="btn-mylesen-search" (click)="searchMyLesen()" [disabled]="myLesenBusy()">
+                        {{ myLesenBusy() ? 'Searching…' : 'Search MyLesen ID' }}
+                    </button>
+                </div>
+                @if (myLesenMessage()) {
+                <div class="mylesen-alert">
+                    {{ myLesenMessage() }}
+                    <button type="button" class="link-btn" (click)="clearMyLesen()">Not your company? Clear</button>
+                </div>
+                }
+                @if (myLesenError()) {
+                <div class="error-alert">{{ myLesenError() }}</div>
+                }
             </div>
-            }
 
             <div class="divider">
-                <span>OR REGISTER WITH EMAIL</span>
+                <span>YOUR DETAILS</span>
             </div>
 
             <!-- Borang Utama Pendaftaran Manual -->
@@ -153,11 +162,15 @@
                     </div>
                 </div>
 
-                @if (formError) {
-                <div class="error-alert">{{ formError }}</div>
+                <p class="password-hint">Password: at least 8 characters, with an upper-case letter, a lower-case letter and a digit.</p>
+
+                @if (formError()) {
+                <div class="error-alert">{{ formError() }}</div>
                 }
 
-                <button type="submit" class="btn-register">Create Account</button>
+                <button type="submit" class="btn-register" [disabled]="busy()">
+                    {{ busy() ? 'Creating account…' : 'Create Account' }}
+                </button>
             </form>
 
             <div class="card-footer-links">
@@ -166,13 +179,25 @@
         </div>
         } @else {
         <div class="card-body success-state">
-            <div class="success-icon">✓</div>
-            <h3>Account Created!</h3>
+            <div class="success-icon">✉</div>
+            <h3>Check your email</h3>
             <p>Thank you, <strong>{{ formData.firstName }} {{ formData.lastName }}</strong>.</p>
-            <p>Your account (<strong>{{ formData.email }}</strong>) is currently pending administrator verification. You
-                may sign in to view your application status.</p>
+            @if (verificationEmailSent()) {
+            <p>We have sent a verification link to <strong>{{ formData.email }}</strong>. Open it to activate your
+                account, then sign in with your email and password.</p>
+            } @else {
+            <p>Your account (<strong>{{ formData.email }}</strong>) was created, but we could not send the verification
+                email.</p>
+            }
+            <p class="sub-note">
+                Didn't get it?
+                <button type="button" class="link-btn" (click)="resendVerification()">Resend verification email</button>
+            </p>
+            @if (resendNotice()) {
+            <p class="sub-note">{{ resendNotice() }}</p>
+            }
             <a routerLink="/login" class="btn-register"
-                style="display: inline-block; text-decoration: none; margin-top: 1rem;">Proceed to Sign In</a>
+                style="display: inline-block; text-decoration: none; margin-top: 1rem;">Go to Sign In</a>
         </div>
         }
     </div>
