@@ -50,8 +50,14 @@ import { AuthService } from './auth.service';
 
           <div class="form-group">
             <label for="password">Password</label>
-            <input id="password" type="password" name="password" autocomplete="current-password"
-              placeholder="Enter staff password" [(ngModel)]="password" />
+            <div class="password-wrapper">
+              <input id="password" [type]="showPassword() ? 'text' : 'password'" name="password"
+                autocomplete="current-password" placeholder="Enter staff password" [(ngModel)]="password" />
+              <button type="button" class="btn-toggle-pw" (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+                {{ showPassword() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
           </div>
 
           <label class="checkbox-row">
@@ -87,6 +93,7 @@ export class StaffLogin implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly notice = signal('');
+  protected readonly showPassword = signal(false);
   protected readonly mode = signal<'login' | 'forgot'>('login');
   forgotEmail = '';
 
