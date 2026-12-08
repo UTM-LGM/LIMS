@@ -2,30 +2,21 @@ import { Routes } from '@angular/router';
 import { PublicLayout } from './layout/public-layout/public-layout';
 import { CustomerLayout } from './layout/customer-layout/customer-layout';
 import { Home } from './pages/home/home';
-import { About } from './pages/about/about';
-import { Products } from './pages/products/products';
-import { Contact } from './pages/contact/contact';
-import { Register } from './pages/register/register';
-import { Login } from './pages/login/login';
-import { ForgotPassword } from './pages/forgot-password/forgot-password';
-import { Inquiry } from './pages/portal/inquiry/inquiry';
-import { Registration } from './pages/portal/registration/registration';
-import { Payment } from './pages/portal/payment/payment';
-import { Status } from './pages/portal/status/status';
-import { Dashboard } from './pages/portal/dashboard/dashboard';
 
+// Pages are lazy-loaded so heavy dependencies (e.g. country-state-city on the
+// register page) stay out of the initial bundle.
 export const routes: Routes = [
   {
     path: '',
     component: PublicLayout,
     children: [
       { path: '', component: Home },
-      { path: 'about', component: About },
-      { path: 'products', component: Products },
-      { path: 'contact', component: Contact },
-      { path: 'register', component: Register },
-      { path: 'login', component: Login },
-      { path: 'forgot-password', component: ForgotPassword }
+      { path: 'about', loadComponent: () => import('./pages/about/about').then(m => m.About) },
+      { path: 'products', loadComponent: () => import('./pages/products/products').then(m => m.Products) },
+      { path: 'contact', loadComponent: () => import('./pages/contact/contact').then(m => m.Contact) },
+      { path: 'register', loadComponent: () => import('./pages/register/register').then(m => m.Register) },
+      { path: 'login', loadComponent: () => import('./pages/login/login').then(m => m.Login) },
+      { path: 'forgot-password', loadComponent: () => import('./pages/forgot-password/forgot-password').then(m => m.ForgotPassword) }
     ]
   },
   {
@@ -33,11 +24,11 @@ export const routes: Routes = [
     component: CustomerLayout,
     children: [
       { path: '', redirectTo: 'inquiry', pathMatch: 'full' },
-      { path: 'inquiry', component: Inquiry },
-      { path: 'registration', component: Registration },
-      { path: 'payment', component: Payment },
-      { path: 'status', component: Status },
-      { path: 'dashboard', component: Dashboard }
+      { path: 'inquiry', loadComponent: () => import('./pages/portal/inquiry/inquiry').then(m => m.Inquiry) },
+      { path: 'registration', loadComponent: () => import('./pages/portal/registration/registration').then(m => m.Registration) },
+      { path: 'payment', loadComponent: () => import('./pages/portal/payment/payment').then(m => m.Payment) },
+      { path: 'status', loadComponent: () => import('./pages/portal/status/status').then(m => m.Status) },
+      { path: 'dashboard', loadComponent: () => import('./pages/portal/dashboard/dashboard').then(m => m.Dashboard) }
     ]
   },
   { path: '**', redirectTo: '' }
