@@ -64,7 +64,7 @@ dotnet user-secrets set "App:PublicApiUrl" "https://<tunnel-id>-5189.<region>.de
 | Service units | `1` G-TACR, `2` UPKS, `3` UKJK, `4` UKTP | In the migration (all environments) |
 | Roles | Customer, Admin, Operator, Supervisor, Signatory, SystemManager | In the migration (all environments) |
 | System Manager | `sysadmin@lgm.gov.my` (roles SystemManager + Admin, all units) | Created at first Development start. The password is "emailed" to the dev-mail folder and must be changed at first login |
-| MyLesen stub | `ML-000001`, `ML-000002` | Sample records until MyLesen access is granted |
+| MyLesen | Real LGM MyLesen API (`MyLesen:Mode = Http`). Test licence: `U/06/12750` (GM NABIELA TRADING) | Tests and offline work use `MyLesen:Mode = Stub`: `U/06/12750`, `U/04/08921` |
 
 ---
 
@@ -194,7 +194,7 @@ The portal must route straight to a *Change password* screen when `mustChangePas
 | `POST /api/v1/auth/forgot-password` | — · RL | ✅ | Email a temporary password | user-portal `/forgot-password` |
 | `POST /api/v1/auth/change-password` | User | ✅ | Change password | *change-password screen (to build)* |
 | `GET /api/v1/auth/me` | User | ✅ | Current user, roles, units, profile | all portals after login |
-| `GET /api/v1/mylesen/{myLesenId}` | — · RL | ✅ (stub) | Pre-fill registration from MyLesen | user-portal `/register` |
+| `GET /api/v1/mylesen/{licenceNo}` | — · RL | ✅ | Pre-fill the company details on registration from MyLesen | user-portal `/register` (step 1) |
 | `GET /api/v1/admin/staff` | SystemManager | ✅ | List staff accounts | *utilities (to build)* |
 | `GET /api/v1/admin/staff/{id}` | SystemManager | ✅ | One staff account | *utilities* |
 | `POST /api/v1/admin/staff` | SystemManager | ✅ | Create staff account | *utilities* |
@@ -335,20 +335,45 @@ The page's success message should read: "If the email is registered, a temporary
 
 **200** → [`MeResponse`](#meresponse). Call it after login and on app start (when a stored refresh token exists) to rebuild the session.
 
-### `GET /api/v1/mylesen/{myLesenId}` — RL
+### `GET /api/v1/mylesen/{licenceNo}` — RL
 
-Pre-fills the register form (URS 4.1.1, "Search by MyLesen ID"). **200** → fields named like the register request:
+Pre-fills the **company** part of the register form (URS 4.1.1, "Search by MyLesen No."). The backend calls the LGM MyLesen API
+(`https://api02.lgm.gov.my/API_Mylesen2201/api/Bancian/GetLicense/{licenceNo}`); the portals never call MyLesen directly.
+
+**Licence number:** e.g. `U/06/12750`. Letters, digits, `/` and `-`, at most 50. The slashes may be sent as-is
+(`/api/v1/mylesen/U/06/12750`) or encoded (`/api/v1/mylesen/U%2F06%2F12750`, which is what `encodeURIComponent` gives).
+
+**200** → [`MyLesenRecord`](#mylesenrecord), company fields only, named like the register request:
 
 ```json
 {
-  "myLesenId": "ML-000001", "firstName": "Siti", "lastName": "Aminah", "email": "siti.aminah@example.com",
-  "company": "Contoh Rubber Sdn Bhd", "addressLine1": "Lot 12, Jalan Industri 3",
-  "addressLine2": "Kawasan Perindustrian Sungai Buloh", "postcode": "47000", "city": "Sungai Buloh",
-  "state": "Selangor", "countryIso": "MY", "dialCode": "+60", "contactNumber": "12-345 6789"
+  "myLesenId": "U/06/12750",
+  "company": "GM NABIELA TRADING",
+  "addressLine1": "Unit Teknologi Maklumat, Tingkat 1",
+  "addressLine2": "Bangunan Getah Asli",
+  "postcode": "50450",
+  "city": "Kuala Lumpur",
+  "state": "Kuala Lumpur",
+  "countryIso": "MY",
+  "fullAddress": "UNIT TEKNOLOGI MAKLUMAT, TINGKAT 1, BANGUNAN GETAH ASLI, 50450 KUALA LUMPUR, WILAYAH PERSEKUTUAN"
 }
 ```
 
-`404 mylesen_not_found` if there is no record. **Stub data** for now: `ML-000001`, `ML-000002`.
+- MyLesen holds the address as **one string**. `fullAddress` is that string unchanged; the other address fields are the backend's
+  best-effort split of it (5-digit postcode + city, then state, the rest as lines 1 and 2). Keep the fields **editable** so the
+  customer can correct them.
+- `state` uses the Malaysian names: Johor, Kedah, Kelantan, Melaka, Negeri Sembilan, Pahang, Pulau Pinang, Perak, Perlis,
+  Sabah, Sarawak, Selangor, Terengganu, Kuala Lumpur, Labuan, Putrajaya. It may be `""` when the address has none.
+  Match it to the form's state list case-insensitively and leave the dropdown empty if there is no match.
+- `company` is returned as MyLesen stores it (usually upper case).
+- MyLesen has **no contact person, email or phone**: step 2 of the form is always filled in by the customer.
+- Send `myLesenId` in `POST /auth/register` when the company was filled from MyLesen.
+
+| Status | `code` | When | UI |
+|---|---|---|---|
+| 404 | `mylesen_not_found` | No such licence, or the number is not in licence format | "No company details found for this MyLesen No." and let them type manually |
+| 503 | `mylesen_unavailable` | MyLesen is down, timed out (10 s) or returned an error | "MyLesen is not available right now" and let them type manually |
+| 429 | — | Rate limit (10/min per IP) | Ask them to wait a minute |
 
 ---
 
@@ -462,6 +487,20 @@ Pre-fills the register form (URS 4.1.1, "Search by MyLesen ID"). **200** → fie
 
 Unit full names are placeholders until BKPT confirms them.
 
+### MyLesenRecord
+
+| Field | Type | Notes |
+|---|---|---|
+| `myLesenId` | string | Licence number as MyLesen stores it, e.g. `U/06/12750` |
+| `company` | string | Company name (usually upper case) |
+| `addressLine1` | string | Split from `fullAddress` |
+| `addressLine2` | string \| null | Split from `fullAddress` |
+| `postcode` | string | 5 digits, or `""` if none was found |
+| `city` | string | Title case, or `""` |
+| `state` | string | Malaysian state name (see the endpoint), or `""` |
+| `countryIso` | string | Always `MY` |
+| `fullAddress` | string | The address exactly as MyLesen returned it |
+
 ---
 
 ## 8. Error codes
@@ -479,11 +518,12 @@ Unit full names are placeholders until BKPT confirms them.
 | `email_not_verified` | 403 | customer login | Offer resend |
 | `account_inactive` | 403 | logins | Deactivated |
 | `not_found` | 404 | staff get/update, me | |
-| `mylesen_not_found` | 404 | MyLesen lookup | |
+| `mylesen_not_found` | 404 | MyLesen lookup | No licence, or not in licence format |
 | `email_already_registered` | 409 | register, staff create | |
 | `staff_id_taken` | 409 | staff create | |
 | `last_system_manager` | 409 | staff update | Can't remove the last active System Manager |
 | `account_locked` | 423 | logins | Wait 15 minutes |
+| `mylesen_unavailable` | 503 | MyLesen lookup | MyLesen down or timed out; enter details manually |
 | `rate_limited` | 429 | endpoints marked RL | Wait a minute |
 
 A `401` or `403` problem **without a `code`** comes from the authorisation layer. `401` means no or expired access token (refresh, then retry). `403` means either the role is wrong or a password change is pending (check `mustChangePassword`).
@@ -534,7 +574,7 @@ The backend has finer internal statuses that map onto these; the mapping will be
 | D4 | User ID | Customer email is both the **user ID and the user name**, unique across all accounts (case-insensitive). Staff user ID = staff ID (or email) | ✅ Confirmed 2026-12-07. No separate customer user ID (replaces URS 4.1.2). A second registration with the same email returns `409 email_already_registered` |
 | D5 | Forgot password | Temporary password emailed (URS 4.1.2), valid 30 min, old password keeps working until it is used, change forced | Prevents others from locking a customer out |
 | D6 | CAPTCHA | Customer login only, as in the UI. Register, forgot-password and MyLesen are rate-limited instead | Revisit if spam registrations appear |
-| D7 | MyLesen lookup | Used **only on the register form**, so a customer can register under their company: the MyLesen ID pre-fills the company details. Anonymous and rate-limited, **stub data** | ✅ Purpose confirmed 2026-12-07. Open for the real integration: return company fields only (the stub also returns a person's name and email), and keep rate limiting so ID guessing can't scrape company records |
+| D7 | MyLesen lookup | Used **only on the register form**, so a customer can register under their company: the MyLesen ID pre-fills the company details. Anonymous and rate-limited. Backed by the real LGM MyLesen API, which returns company name + one-line address only | ✅ Purpose confirmed 2026-12-07. ✅ Real integration 2026-12-17: company fields only, rate limiting kept so guessing numbers can't scrape company records |
 | D8 | Staff accounts | Created by a System Manager; must use an `@lgm.gov.my` email | URS 4.1. SSO with LGM Microsoft 365 can replace staff passwords later without changing the portal contract (still JWT) |
 | D9 | Refresh tokens | Returned in the JSON body (not cookies) | Cookies don't work reliably across `localhost` portals and a tunnel domain. Revisit for production if API and portals share a domain |
 | D10 | MyLesen login | **No login with MyLesen.** Customers always sign in with email + password (§5) | ✅ Confirmed 2026-12-07. The "Continue with MyLesen Account" button on the user-portal login page must be removed |
@@ -549,3 +589,4 @@ The backend has finer internal statuses that map onto these; the mapping will be
 | 2026-12-07 | `feat/auth` | B1: all `/api/v1/auth/*` endpoints, `/api/v1/admin/staff`, `/api/v1/mylesen/{id}` (stub), roles, JWT + refresh tokens, rate limiting, dev seed, Dev Tunnels support. This contract created |
 | 2026-12-07 | `chore/confirm-auth-decisions` | Confirmed D3, D4 and D7 (purpose); added D10 (no MyLesen login). No endpoint changes |
 | 2026-12-07 | `feat/frontend-auth` | Frontend: all three portals use the live auth endpoints (§10 done). No endpoint changes |
+| 2026-12-17 | `feat/mylesen-integration` | **Breaking:** `GET /api/v1/mylesen/{licenceNo}` now calls the real MyLesen API. `MyLesenRecord` lost `firstName`, `lastName`, `email`, `dialCode`, `contactNumber`; gained `fullAddress`. Licence numbers with `/` accepted. New `503 mylesen_unavailable` |

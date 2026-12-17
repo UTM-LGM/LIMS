@@ -65,7 +65,15 @@ public static class DependencyInjection
             services.AddScoped<IEmailSender, PickupDirectoryEmailSender>();
 
         services.AddHttpClient<IRecaptchaVerifier, GoogleRecaptchaVerifier>(c => c.Timeout = TimeSpan.FromSeconds(10));
-        services.AddSingleton<IMyLesenClient, StubMyLesenClient>();
+        var myLesen = configuration.GetSection(MyLesenOptions.Section).Get<MyLesenOptions>() ?? new MyLesenOptions();
+        if (string.Equals(myLesen.Mode, "Stub", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IMyLesenClient, StubMyLesenClient>();
+        else
+            services.AddHttpClient<IMyLesenClient, HttpMyLesenClient>(c =>
+            {
+                c.BaseAddress = new Uri(myLesen.BaseUrl.EndsWith('/') ? myLesen.BaseUrl : myLesen.BaseUrl + "/");
+                c.Timeout = TimeSpan.FromSeconds(myLesen.TimeoutSeconds);
+            });
 
         return services;
     }
