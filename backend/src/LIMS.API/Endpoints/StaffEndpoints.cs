@@ -41,19 +41,41 @@ public static class StaffEndpoints
         return staff;
     }
 
+    /// <summary>Licence numbers look like <c>U/06/12750</c>: letters, digits, slashes and dashes only.</summary>
+    private static readonly System.Text.RegularExpressions.Regex LicenceNoFormat =
+        new(@"^[A-Za-z0-9][A-Za-z0-9/-]{0,49}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public static RouteGroupBuilder MapMyLesenEndpoints(this RouteGroupBuilder api)
     {
-        api.MapGet("/mylesen/{myLesenId}", async (string myLesenId, IMyLesenClient client, CancellationToken ct) =>
-                await client.FindAsync(myLesenId, ct) is { } record
-                    ? Results.Ok(record)
-                    : TypedResults.Problem(detail: "No MyLesen record found for this ID.", statusCode: StatusCodes.Status404NotFound,
-                        extensions: new Dictionary<string, object?> { ["code"] = "mylesen_not_found" }))
+        // Catch-all so the licence number's slashes may be sent as-is (/mylesen/U/06/12750) or encoded (U%2F06%2F12750).
+        api.MapGet("/mylesen/{**myLesenId}", async (string myLesenId, IMyLesenClient client, CancellationToken ct) =>
+            {
+                var licenceNo = Uri.UnescapeDataString(myLesenId ?? "").Trim();
+                if (!LicenceNoFormat.IsMatch(licenceNo))
+                    return NotFound();
+
+                try
+                {
+                    return await client.FindAsync(licenceNo, ct) is { } record ? Results.Ok(record) : NotFound();
+                }
+                catch (MyLesenUnavailableException)
+                {
+                    return TypedResults.Problem(detail: "MyLesen is not available right now. Enter the company details manually.",
+                        statusCode: StatusCodes.Status503ServiceUnavailable,
+                        extensions: new Dictionary<string, object?> { ["code"] = "mylesen_unavailable" });
+                }
+            })
             .WithTags("Integrations")
             .RequireRateLimiting(AuthEndpoints.RateLimitPolicy)
-            .WithSummary("Look up a customer in MyLesen to pre-fill registration (stub data until access is granted)")
+            .WithSummary("Look up a company in MyLesen by licence number to pre-fill registration")
             .Produces<MyLesenRecord>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         return api;
+
+        static IResult NotFound() => TypedResults.Problem(detail: "No MyLesen record found for this licence number.",
+            statusCode: StatusCodes.Status404NotFound,
+            extensions: new Dictionary<string, object?> { ["code"] = "mylesen_not_found" });
     }
 }

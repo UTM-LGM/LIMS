@@ -44,21 +44,3 @@ public sealed class GoogleRecaptchaVerifier(
         [property: JsonPropertyName("success")] bool Success,
         [property: JsonPropertyName("error-codes")] string[]? ErrorCodes);
 }
-
-/// <summary>
-/// Stand-in for MyLesen until API access is granted (URS 1.3, 4.1.1). Returns sample data for known IDs only.
-/// </summary>
-public sealed class StubMyLesenClient : IMyLesenClient
-{
-    private static readonly Dictionary<string, MyLesenRecord> Records = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["ML-000001"] = new("ML-000001", "Siti", "Aminah", "siti.aminah@example.com", "Contoh Rubber Sdn Bhd",
-            "Lot 12, Jalan Industri 3", "Kawasan Perindustrian Sungai Buloh", "47000", "Sungai Buloh", "Selangor",
-            "MY", "+60", "12-345 6789"),
-        ["ML-000002"] = new("ML-000002", "Lim", "Wei Ming", "weiming.lim@example.com", "Sample Gloves Bhd",
-            "No. 8, Jalan Perusahaan 2", null, "31200", "Ipoh", "Perak", "MY", "+60", "5-123 4567"),
-    };
-
-    public Task<MyLesenRecord?> FindAsync(string myLesenId, CancellationToken ct = default) =>
-        Task.FromResult(Records.GetValueOrDefault(myLesenId.Trim()));
-}
