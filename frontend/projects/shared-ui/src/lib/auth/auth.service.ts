@@ -115,8 +115,14 @@ export class AuthService {
     return this.call(this.http.post<void>(this.apiUrl('auth/forgot-password'), { email }));
   }
 
-  lookupMyLesen(myLesenId: string): Promise<MyLesenRecord> {
-    return this.call(this.http.get<MyLesenRecord>(this.apiUrl(`mylesen/${encodeURIComponent(myLesenId)}`)));
+  /**
+   * Company details for a MyLesen licence number such as U/06/12750.
+   * The slashes are sent as path separators: the encoded form (%2F) is answered with a redirect
+   * that carries no CORS headers, so a browser would block it.
+   */
+  lookupMyLesen(licenceNo: string): Promise<MyLesenRecord> {
+    const path = licenceNo.trim().split('/').map(encodeURIComponent).join('/');
+    return this.call(this.http.get<MyLesenRecord>(this.apiUrl(`mylesen/${path}`)));
   }
 
   // ── Session upkeep ────────────────────────────────────────────────────

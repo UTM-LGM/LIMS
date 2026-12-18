@@ -49,6 +49,9 @@
                         <button type="button" class="link-btn" (click)="clearMyLesen()">Not your company? Clear</button>
                     </div>
                     }
+                    @if (myLesenAddress()) {
+                    <p class="mylesen-address">Address in MyLesen: {{ myLesenAddress() }}</p>
+                    }
                     @if (myLesenError()) {
                     <div class="error-alert spaced-alert">{{ myLesenError() }}</div>
                     }
@@ -273,8 +276,13 @@
             <div class="success-icon">✉</div>
             <h3>Check your email</h3>
             <p>Thank you, <strong>{{ formData.firstName }} {{ formData.lastName }}</strong>.</p>
+            @if (verificationEmailSent()) {
             <p>We have sent a verification link to <strong>{{ formData.email }}</strong>. Open it to activate your
                 account, then sign in with your email and password.</p>
+            } @else {
+            <p>Your account (<strong>{{ formData.email }}</strong>) was created, but we could not send the verification
+                email. Use the button below to try again.</p>
+            }
             <p class="sub-note">
                 Didn't get it?
                 <button type="button" class="link-btn" (click)="resendVerification()">Resend verification email</button>

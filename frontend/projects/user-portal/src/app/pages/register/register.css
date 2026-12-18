@@ -676,3 +676,8 @@ select {
   color: #0f172a;
   background: #f1f5f9;
 }
+.mylesen-address {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: #64748b;
+}

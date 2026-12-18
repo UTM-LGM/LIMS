@@ -84,18 +84,19 @@ export interface RegisterResponse {
   verificationEmailSent: boolean;
 }
 
+/** Company details from MyLesen (docs/sharedContract.md §7 MyLesenRecord). No contact person, email or phone. */
 export interface MyLesenRecord {
+  /** Licence number as MyLesen stores it, e.g. U/06/12750. */
   myLesenId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
   company: string;
   addressLine1: string;
   addressLine2: string | null;
+  /** 5 digits, or "" when none was found in the address. */
   postcode: string;
   city: string;
+  /** Malaysian state name (e.g. "Pulau Pinang"), or "". */
   state: string;
   countryIso: string;
-  dialCode: string;
-  contactNumber: string;
+  /** The address exactly as MyLesen returned it; the other fields are the backend's split of it. */
+  fullAddress: string;
 }

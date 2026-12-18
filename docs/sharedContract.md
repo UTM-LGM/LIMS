@@ -590,3 +590,4 @@ The backend has finer internal statuses that map onto these; the mapping will be
 | 2026-12-07 | `chore/confirm-auth-decisions` | Confirmed D3, D4 and D7 (purpose); added D10 (no MyLesen login). No endpoint changes |
 | 2026-12-07 | `feat/frontend-auth` | Frontend: all three portals use the live auth endpoints (§10 done). No endpoint changes |
 | 2026-12-17 | `feat/mylesen-integration` | **Breaking:** `GET /api/v1/mylesen/{licenceNo}` now calls the real MyLesen API. `MyLesenRecord` lost `firstName`, `lastName`, `email`, `dialCode`, `contactNumber`; gained `fullAddress`. Licence numbers with `/` accepted. New `503 mylesen_unavailable` |
+| 2026-12-18 | `feat/frontend-mylesen-lookup` | Frontend: user-portal `/register` uses the real MyLesen lookup and sends `myLesenId` on register. Note for backend: `/mylesen/U%2F06%2F12750` answers with a 307 redirect that has no CORS headers, so the portal sends the slashes unencoded. No endpoint changes |
