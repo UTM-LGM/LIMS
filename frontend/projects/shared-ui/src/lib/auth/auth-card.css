@@ -156,3 +156,29 @@ input:focus {
 .form-intro {
   margin: 0 0 1rem 0;
 }
+
+/* Show / Hide password (same as the customer login page). */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrapper input {
+  padding-right: 3.8rem;
+}
+
+.btn-toggle-pw {
+  position: absolute;
+  right: 0.65rem;
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-toggle-pw:hover {
+  color: #0f172a;
+}

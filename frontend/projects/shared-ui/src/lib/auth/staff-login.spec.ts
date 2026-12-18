@@ -7,7 +7,7 @@ import { StaffLogin } from './staff-login';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe('StaffLogin forgot password', () => {
+describe('StaffLogin', () => {
   async function setup() {
     TestBed.configureTestingModule({
       imports: [StaffLogin],
@@ -58,5 +58,19 @@ describe('StaffLogin forgot password', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('staff ID cannot be used here');
     http.expectNone('http://api.test/api/v1/auth/forgot-password');
+  });
+
+  it('shows the password in plain text when Show is clicked', async () => {
+    const { fixture, el } = await setup();
+    const input = () => el.querySelector('#password') as HTMLInputElement;
+
+    expect(input().type).toBe('password');
+    button(el, 'Show').click();
+    await fixture.whenStable();
+    expect(input().type).toBe('text');
+
+    button(el, 'Hide').click();
+    await fixture.whenStable();
+    expect(input().type).toBe('password');
   });
 });

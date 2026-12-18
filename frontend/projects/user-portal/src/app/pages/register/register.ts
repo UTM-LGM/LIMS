@@ -1,9 +1,13 @@
-import { Component, ElementRef, HostListener, ViewChild, computed, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { allCountries } from 'country-telephone-data';
 import { AsYouType, CountryCode, isPossiblePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 import { State, IState } from 'country-state-city';
+import { ApiProblem, AuthService, MyLesenRecord, allFieldErrors, passwordPolicyError, problemMessage } from 'shared-ui';
+
+/** MyLesen uses the Malay state names; the state list uses these English ones. */
+const STATE_ALIASES: Record<string, string> = { melaka: 'malacca', 'pulau pinang': 'penang' };
 
 interface CompanyRecord {
   myLesenNo?: string;
@@ -37,30 +41,10 @@ export class Register {
   protected readonly formError = signal('');
   protected readonly resendNotice = signal('');
 
-  // --- MOCK DATA UNTUK DEMO ---
-  private readonly mockMyLesenRecords: CompanyRecord[] = [
-    {
-      myLesenNo: 'U/06/12750',
-      company: 'Syarikat Getah Selatan Sdn Bhd',
-      addressLine1: 'Lot 45, Kawasan Perindustrian Senai',
-      addressLine2: 'Fasa 2',
-      postcode: '81400',
-      city: 'Senai',
-      state: 'Johor',
-      countryIso: 'MY'
-    },
-    {
-      myLesenNo: 'U/04/08921',
-      company: 'Kossan Latex Industries (M) Sdn Bhd',
-      addressLine1: 'Lot 782, Jalan Sungai Putus',
-      addressLine2: 'Off Batu 3 3/4, Jalan Kapar',
-      postcode: '42100',
-      city: 'Klang',
-      state: 'Selangor',
-      countryIso: 'MY'
-    }
-  ];
+  private readonly auth = inject(AuthService);
+  protected readonly verificationEmailSent = signal(true);
 
+  // Existing companies for the autocomplete. Still sample data: there is no endpoint for it yet.
   private readonly mockExistingCompanies: CompanyRecord[] = [
     {
       company: 'Ansell N.P. Sdn Bhd (Kilang 1)',
@@ -97,6 +81,8 @@ export class Register {
   protected readonly myLesenMessage = signal('');
   protected readonly myLesenError = signal('');
   protected readonly hasMyLesenLinked = signal(false);
+  /** The address exactly as MyLesen holds it, shown so the customer can check the split fields. */
+  protected readonly myLesenAddress = signal('');
   private linkedMyLesenNo: string | null = null;
 
   // Company Autocomplete state
@@ -276,27 +262,63 @@ export class Register {
     }
 
     this.myLesenBusy.set(true);
-    await new Promise((r) => setTimeout(r, 300));
-
-    const record = this.mockMyLesenRecords.find(
-      (r) => r.myLesenNo?.toLowerCase() === no.toLowerCase()
-    );
-
-    if (record) {
-      this.populateCompanyFields(record);
-      this.linkedMyLesenNo = record.myLesenNo ?? no;
+    try {
+      const record = await this.auth.lookupMyLesen(no);
+      this.populateCompanyFields(this.fromMyLesen(record));
+      this.linkedMyLesenNo = record.myLesenId || no;
       this.hasMyLesenLinked.set(true);
-      this.myLesenMessage.set(`Company details filled from MyLesen (${this.linkedMyLesenNo}).`);
-    } else {
+      this.myLesenAddress.set(record.fullAddress ?? '');
+      const missing = !record.postcode || !record.city || !this.formData.state;
+      this.myLesenMessage.set(
+        `Company details filled from MyLesen (${this.linkedMyLesenNo}). ` +
+          (missing ? 'Some address fields could not be read: please complete and check them below.' : 'Please check the address below.')
+      );
+    } catch (e) {
       this.linkedMyLesenNo = null;
       this.hasMyLesenLinked.set(false);
-      this.myLesenError.set('No company details found for this MyLesen No. Please enter your company details manually below.');
+      this.myLesenAddress.set('');
+      this.myLesenError.set(this.myLesenProblemMessage(e as ApiProblem));
+    } finally {
+      this.myLesenBusy.set(false);
     }
-    this.myLesenBusy.set(false);
+  }
+
+  private myLesenProblemMessage(problem: ApiProblem): string {
+    switch (problem.code) {
+      case 'mylesen_not_found':
+        return 'No company details found for this MyLesen No. Please enter your company details manually below.';
+      case 'mylesen_unavailable':
+        return 'MyLesen is not available right now. Please enter your company details manually below.';
+    }
+    if (problem.status === 429) {
+      return 'Too many searches. Please wait a minute and try again, or enter your company details manually below.';
+    }
+    return problemMessage(problem, 'The MyLesen search failed. Please enter your company details manually below.');
+  }
+
+  /** Maps a MyLesen record onto the form, matching the state to the dropdown (empty if no match). */
+  private fromMyLesen(record: MyLesenRecord): CompanyRecord {
+    const countryIso = (record.countryIso || 'MY').toUpperCase();
+    const wanted = (record.state ?? '').trim().toLowerCase();
+    const states = State.getStatesOfCountry(countryIso);
+    const match = wanted
+      ? states.find((st) => st.name.toLowerCase() === (STATE_ALIASES[wanted] ?? wanted))
+      : undefined;
+    return {
+      myLesenNo: record.myLesenId,
+      company: record.company,
+      addressLine1: record.addressLine1,
+      addressLine2: record.addressLine2 ?? '',
+      postcode: record.postcode ?? '',
+      city: record.city ?? '',
+      state: match?.name ?? (states.length === 0 ? record.state ?? '' : ''),
+      countryIso
+    };
   }
 
   clearMyLesen() {
     this.linkedMyLesenNo = null;
+    this.myLesenAddress.set('');
     this.hasMyLesenLinked.set(false);
     this.myLesenSearchNo = '';
     this.myLesenMessage.set('');
@@ -328,6 +350,7 @@ export class Register {
     this.populateCompanyFields(record);
     this.linkedMyLesenNo = null;
     this.hasMyLesenLinked.set(false);
+    this.myLesenAddress.set('');
     this.isCompanyDropdownOpen.set(false);
     this.step1Error.set('');
   }
@@ -403,8 +426,19 @@ export class Register {
     }
   }
 
-  resendVerification() {
-    this.resendNotice.set(`A new verification email has been sent to ${this.formData.email.trim()}.`);
+  async resendVerification() {
+    try {
+      await this.auth.resendVerification(this.formData.email.trim());
+      this.resendNotice.set('A new verification email has been sent if your account still needs verifying.');
+    } catch (e) {
+      this.resendNotice.set(problemMessage(e as ApiProblem));
+    }
+  }
+
+  /** ISO code of the selected country (the dial code can differ from it). */
+  private countryIso(): string {
+    const match = this.countryList.find((c: any) => c.name === this.formData.country);
+    return (match?.iso ?? this.formData.selectedIso).toUpperCase();
   }
 
   onCountryChange() {
@@ -449,10 +483,9 @@ export class Register {
       return;
     }
 
-    // Semakan dasar kata laluan (minimum 12 aksara, huruf besar, huruf kecil, dan nombor)
-    const pw = this.formData.password;
-    if (pw.length < 12 || !/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/\d/.test(pw)) {
-      this.formError.set('Password must be at least 12 characters long and include an upper-case letter, a lower-case letter, and a digit.');
+    const passwordError = passwordPolicyError(this.formData.password);
+    if (passwordError) {
+      this.formError.set(passwordError);
       return;
     }
 
@@ -461,11 +494,38 @@ export class Register {
       return;
     }
 
-    // Simulasi berjaya daftar tanpa API backend
     this.formError.set('');
     this.busy.set(true);
-    await new Promise((r) => setTimeout(r, 400));
-    this.busy.set(false);
-    this.isSubmitted.set(true);
+    try {
+      const response = await this.auth.register({
+        firstName: this.formData.firstName.trim(),
+        lastName: this.formData.lastName.trim(),
+        email: this.formData.email.trim(),
+        password: this.formData.password,
+        countryIso: this.countryIso(),
+        dialCode: this.formData.dialCode,
+        contactNumber: this.formData.contactNumber.replace(/[^\d -]/g, '').trim(),
+        company: this.formData.company.trim(),
+        addressLine1: this.formData.addressLine1.trim(),
+        addressLine2: this.formData.addressLine2.trim() || null,
+        postcode: this.formData.postcode.trim(),
+        city: this.formData.city.trim(),
+        state: this.formData.state.trim(),
+        myLesenId: this.linkedMyLesenNo
+      });
+      this.verificationEmailSent.set(response.verificationEmailSent);
+      this.isSubmitted.set(true);
+    } catch (e) {
+      const problem = e as ApiProblem;
+      if (problem.code === 'email_already_registered') {
+        this.formError.set('This email is already registered. Sign in, or use Forgot password if you cannot remember it.');
+      } else if (allFieldErrors(problem).length > 0) {
+        this.formError.set(allFieldErrors(problem).join(' '));
+      } else {
+        this.formError.set(problemMessage(problem, 'Registration failed. Please try again.'));
+      }
+    } finally {
+      this.busy.set(false);
+    }
   }
 }
