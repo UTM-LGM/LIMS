@@ -222,14 +222,25 @@ public class CustomerAuthTests(LimsApiFactory factory) : IClassFixture<LimsApiFa
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
-    public async Task MyLesen_lookup_returns_known_record_and_404_for_unknown()
+    [Theory]
+    [InlineData("/api/v1/mylesen/U/06/12750")]
+    [InlineData("/api/v1/mylesen/U%2F06%2F12750")]
+    public async Task MyLesen_lookup_accepts_licence_numbers_with_slashes(string url)
     {
-        var found = await _api.Client.GetAsync("/api/v1/mylesen/ML-000001");
+        var found = await _api.Client.GetAsync(url);
         Assert.Equal(HttpStatusCode.OK, found.StatusCode);
-        Assert.Contains("Contoh Rubber Sdn Bhd", await found.Content.ReadAsStringAsync());
+        var body = await found.Content.ReadAsStringAsync();
+        Assert.Contains("\"myLesenId\":\"U/06/12750\"", body);
+        Assert.Contains("GM NABIELA TRADING", body);
+        Assert.Contains("\"postcode\":\"50450\"", body);
+    }
 
-        var (status, code, _) = await TestApi.ProblemAsync(await _api.Client.GetAsync("/api/v1/mylesen/ML-999999"));
+    [Theory]
+    [InlineData("/api/v1/mylesen/U/99/99999")]
+    [InlineData("/api/v1/mylesen/..%2F..%2Fsecret")]
+    public async Task MyLesen_lookup_returns_404_for_unknown_or_malformed_numbers(string url)
+    {
+        var (status, code, _) = await TestApi.ProblemAsync(await _api.Client.GetAsync(url));
         Assert.Equal(404, status);
         Assert.Equal("mylesen_not_found", code);
     }

@@ -85,3 +85,13 @@ public sealed class SeedOptions
     /// <summary>If set and no such user exists, a System Manager is created and its password emailed.</summary>
     public string? SystemManagerEmail { get; set; }
 }
+
+public sealed class MyLesenOptions
+{
+    public const string Section = "MyLesen";
+
+    /// <summary><c>Http</c> calls the MyLesen API at <see cref="BaseUrl"/>; <c>Stub</c> serves built-in sample licences.</summary>
+    public string Mode { get; set; } = "Http";
+    public string BaseUrl { get; set; } = "https://api02.lgm.gov.my/API_Mylesen2201/";
+    public int TimeoutSeconds { get; set; } = 10;
+}

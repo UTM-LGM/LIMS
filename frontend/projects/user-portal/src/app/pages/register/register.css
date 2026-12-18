@@ -93,7 +93,9 @@ label {
   font-weight: bold;
 }
 
-input, textarea, select {
+input,
+textarea,
+select {
   width: 100%;
   padding: 0.6rem 0.75rem;
   border: 1px solid #cbd5e1;
@@ -102,7 +104,9 @@ input, textarea, select {
   box-sizing: border-box;
 }
 
-input:focus, textarea:focus, select:focus {
+input:focus,
+textarea:focus,
+select:focus {
   outline: none;
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
@@ -371,4 +375,304 @@ select {
 .btn-mylesen-search:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+
+/* --- Stepper Indicator --- */
+.stepper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.step-item.active {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.step-item.completed {
+  color: #059669;
+}
+
+.step-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.step-item.active .step-circle {
+  background: #1e3a8a;
+  color: #ffffff;
+}
+
+.step-item.completed .step-circle {
+  background: #059669;
+  color: #ffffff;
+}
+
+.step-connector {
+  flex: 0 0 40px;
+  height: 2px;
+  background: #e2e8f0;
+}
+
+.step-connector.active {
+  background: #059669;
+}
+
+/* --- Spacing untuk Alert & Mesej --- */
+.spaced-alert {
+  margin-top: 0.6rem !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* --- Autocomplete Dropdown untuk Company / Organization --- */
+.company-autocomplete-wrapper {
+  position: relative;
+}
+
+.company-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  z-index: 50;
+  overflow: hidden;
+}
+
+.dropdown-section-title {
+  background: #f8fafc;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.company-dropdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.company-dropdown-list li {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.company-dropdown-list li:hover {
+  background: #eff6ff;
+}
+
+.dd-comp-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.dd-comp-addr {
+  font-size: 0.8rem;
+  color: #475569;
+  margin-top: 0.15rem;
+}
+
+.dropdown-new-company {
+  padding: 0.65rem 0.85rem;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.84rem;
+  color: #1e3a8a;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.dropdown-new-company:hover {
+  background: #eff6ff;
+}
+
+.plus-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1e3a8a;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.company-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.company-table th {
+  background: #f8fafc;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  color: #334155;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.company-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.comp-name-cell {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.comp-addr-cell {
+  color: #475569;
+  line-height: 1.4;
+}
+
+.btn-select-row {
+  background: #0f172a;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-select-row:hover {
+  background: #1e293b;
+}
+
+.table-footer-hint {
+  background: #f8fafc;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+  color: #475569;
+  text-align: right;
+}
+
+/* --- Banner Syarikat Dipilih pada Langkah 2 --- */
+.selected-company-banner {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.banner-label {
+  color: #64748b;
+  margin-right: 0.35rem;
+}
+
+.banner-sub {
+  color: #475569;
+  font-size: 0.8rem;
+  margin-top: 0.15rem;
+}
+
+/* --- Butang Navigasi Langkah 2 --- */
+.step-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.btn-secondary {
+  flex: 0 0 auto;
+  padding: 0.75rem 1.25rem;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: #f8fafc;
+}
+
+.step-actions .btn-register {
+  flex: 1;
+  margin-top: 0;
+}
+
+/* --- Wrapper Input dengan Butang Clear (✕) --- */
+.input-clear-wrapper {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.input-clear-wrapper input {
+  width: 100%;
+  padding-right: 2.1rem;
+}
+
+.btn-input-clear {
+  position: absolute;
+  right: 0.6rem;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0.25rem;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.btn-input-clear:hover {
+  color: #0f172a;
+  background: #f1f5f9;
 }

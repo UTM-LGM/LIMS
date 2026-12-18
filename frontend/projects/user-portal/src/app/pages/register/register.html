@@ -6,96 +6,101 @@
                 <h2>Create your account</h2>
             </div>
 
-            <!-- MyLesen lookup (URS 4.1.1): register under your company -->
-            <div class="mylesen-lookup">
-                <label for="myLesenId">Registering for a company with a MyLesen ID? <span class="optional-tag">(Optional)</span></label>
-                <div class="mylesen-row">
-                    <input id="myLesenId" type="text" [(ngModel)]="myLesenSearchId" name="myLesenSearchId"
-                        placeholder="e.g. ML-000001" (keydown.enter)="$event.preventDefault(); searchMyLesen()" />
-                    <button type="button" class="btn-mylesen-search" (click)="searchMyLesen()" [disabled]="myLesenBusy()">
-                        {{ myLesenBusy() ? 'Searching…' : 'Search MyLesen ID' }}
-                    </button>
+            <!-- Penunjuk Langkah (2-Step Indicator) -->
+            <div class="stepper-bar">
+                <div class="step-item" [class.active]="currentStep() === 1" [class.completed]="currentStep() > 1"
+                    (click)="goToStep(1)">
+                    <span class="step-circle">{{ currentStep() > 1 ? '✓' : '1' }}</span>
+                    <span class="step-label">Company Details</span>
                 </div>
-                @if (myLesenMessage()) {
-                <div class="mylesen-alert">
-                    {{ myLesenMessage() }}
-                    <button type="button" class="link-btn" (click)="clearMyLesen()">Not your company? Clear</button>
+                <div class="step-connector" [class.active]="currentStep() > 1"></div>
+                <div class="step-item" [class.active]="currentStep() === 2" (click)="nextStep()">
+                    <span class="step-circle">2</span>
+                    <span class="step-label">Account Details</span>
                 </div>
-                }
-                @if (myLesenError()) {
-                <div class="error-alert">{{ myLesenError() }}</div>
-                }
             </div>
 
-            <div class="divider">
-                <span>YOUR DETAILS</span>
-            </div>
-
-            <!-- Borang Utama Pendaftaran Manual -->
-            <form (ngSubmit)="onSubmit()">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>First Name <span class="required" title="Mandatory Field">*</span></label>
-                        <input type="text" [(ngModel)]="formData.firstName" name="firstName" required
-                            placeholder="First Name" />
-                    </div>
-
-                    <div class="form-group">
-                        <label>Last Name <span class="required" title="Mandatory Field">*</span></label>
-                        <input type="text" [(ngModel)]="formData.lastName" name="lastName" required
-                            placeholder="Last Name" />
-                    </div>
-
-                    <div class="form-group">
-                        <label>Email (Login ID) <span class="required" title="Mandatory Field">*</span></label>
-                        <input type="email" [(ngModel)]="formData.email" name="email" required
-                            placeholder="name@company.com" />
-                    </div>
-
-                    <div class="form-group">
-                        <label>Contact Number <span class="required" title="Mandatory Field">*</span></label>
-                        <div class="phone-wrapper" #phoneWrapper>
-                            <div class="phone-group">
-                                <!-- Butang Bendera & Kod Negara -->
-                                <button type="button" class="dial-btn" (click)="toggleDialDropdown($event)">
-                                    <span class="fi fi-{{ formData.selectedIsoLower }}"></span>
-                                    <span>{{ formData.dialCode }}</span>
-                                    <span class="chevron">▾</span>
-                                </button>
-
-                                <!-- Input Nombor Telefon -->
-                                <input type="tel" [value]="formData.contactNumber" (input)="onPhoneInput($event)"
-                                    name="contactNumber" required placeholder="19 322 5855" />
-                            </div>
-
-                            <!-- Menu Dropdown dengan Kotak Carian -->
-                            @if (isDialDropdownOpen) {
-                            <div class="dial-dropdown" (click)="$event.stopPropagation()">
-                                <div class="dial-search-box">
-                                    <input type="text" [(ngModel)]="dialSearchQuery" name="dialSearchQuery"
-                                        placeholder="Search country or +code..." autofocus />
-                                </div>
-                                <ul class="dial-list">
-                                    @for (c of filteredDialCountries; track c.iso) {
-                                    <li (click)="selectDialCountry(c)" [class.active]="c.iso === formData.selectedIso">
-                                        <span class="fi fi-{{ c.isoLower }}"></span>
-                                        <span class="c-name">{{ c.name }}</span>
-                                        <span class="c-code">{{ c.code }}</span>
-                                    </li>
-                                    } @empty {
-                                    <li class="no-result">No country found</li>
-                                    }
-                                </ul>
-                            </div>
+            <!-- ==================== LANGKAH 1: MAKLUMAT SYARIKAT ==================== -->
+            @if (currentStep() === 1) {
+            <div class="step-content">
+                <!-- Carian MyLesen No. -->
+                <div class="mylesen-lookup">
+                    <label for="myLesenNo">Registering for a company with a MyLesen No.? <span
+                            class="optional-tag">(Optional)</span></label>
+                    <div class="mylesen-row">
+                        <div class="input-clear-wrapper">
+                            <input id="myLesenNo" type="text" [(ngModel)]="myLesenSearchNo" name="myLesenSearchNo"
+                                placeholder="e.g. U/06/12750"
+                                (ngModelChange)="onMyLesenInputChange()"
+                                (keydown.enter)="$event.preventDefault(); searchMyLesen()" />
+                            @if (myLesenSearchNo) {
+                            <button type="button" class="btn-input-clear" title="Clear MyLesen No."
+                                (click)="clearMyLesen()">✕</button>
                             }
                         </div>
+                        <button type="button" class="btn-mylesen-search" (click)="searchMyLesen()"
+                            [disabled]="myLesenBusy()">
+                            {{ myLesenBusy() ? 'Searching…' : 'Search MyLesen No.' }}
+                        </button>
                     </div>
+                    @if (myLesenMessage()) {
+                    <div class="mylesen-alert spaced-alert">
+                        <span>{{ myLesenMessage() }}</span>
+                        <button type="button" class="link-btn" (click)="clearMyLesen()">Not your company? Clear</button>
+                    </div>
+                    }
+                    @if (myLesenError()) {
+                    <div class="error-alert spaced-alert">{{ myLesenError() }}</div>
+                    }
                 </div>
 
+                <div class="divider">
+                    <span>COMPANY & ADDRESS</span>
+                </div>
+
+                <!-- Maklumat Syarikat (Dengan Autocomplete Dropdown) -->
                 <div class="form-group">
                     <label>Company / Organization <span class="required" title="Mandatory Field">*</span></label>
-                    <input type="text" [(ngModel)]="formData.company" name="company" required
-                        placeholder="Company Name" />
+
+                    <div class="company-autocomplete-wrapper" #companyWrapper>
+                        <div class="input-clear-wrapper">
+                            <input #companyInput type="text" [(ngModel)]="formData.company" name="company" required
+                                autocomplete="off"
+                                placeholder="Type company name to search or enter new..."
+                                (focus)="onCompanyFocus()"
+                                (ngModelChange)="onCompanyInputChange()" />
+                            @if (formData.company) {
+                            <button type="button" class="btn-input-clear" title="Clear Company"
+                                (click)="clearCompanyField()">✕</button>
+                            }
+                        </div>
+
+                        <!-- Floating Autocomplete Dropdown -->
+                        @if (isCompanyDropdownOpen() && !hasMyLesenLinked() && formData.company.trim().length > 0) {
+                        <div class="company-dropdown" (click)="$event.stopPropagation()">
+                            @if (filteredCompanies().length > 0) {
+                            <div class="dropdown-section-title">EXISTING REGISTERED COMPANIES</div>
+                            <ul class="company-dropdown-list">
+                                @for (item of filteredCompanies(); track $index) {
+                                <li (click)="selectCompany(item)">
+                                    <div class="dd-comp-name">{{ item.company }}</div>
+                                    <div class="dd-comp-addr">
+                                        {{ item.addressLine1 }}{{ item.addressLine2 ? ', ' + item.addressLine2 : '' }},
+                                        {{ item.postcode }} {{ item.city }}, {{ item.state }}
+                                    </div>
+                                </li>
+                                }
+                            </ul>
+                            }
+
+                            <!-- Pilihan guna sebagai syarikat baharu -->
+                            <div class="dropdown-new-company" (click)="useAsNewCompany()">
+                                <span class="plus-badge">+</span>
+                                <span>Register <strong>"{{ formData.company.trim() }}"</strong> as a new company (enter address below)</span>
+                            </div>
+                        </div>
+                        }
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -148,6 +153,84 @@
                     </div>
                 </div>
 
+                @if (step1Error()) {
+                <div class="error-alert spaced-alert">{{ step1Error() }}</div>
+                }
+
+                <button type="button" class="btn-register" (click)="nextStep()">
+                    Next: Account Details →
+                </button>
+            </div>
+            }
+
+            <!-- ==================== LANGKAH 2: MAKLUMAT PERIBADI & AKAUN ==================== -->
+            @if (currentStep() === 2) {
+            <form (ngSubmit)="onSubmit()" class="step-content">
+                <div class="selected-company-banner">
+                    <div>
+                        <span class="banner-label">Registering under:</span>
+                        <strong>{{ formData.company }}</strong>
+                        <div class="banner-sub">{{ formData.city }}, {{ formData.state }}</div>
+                    </div>
+                    <button type="button" class="link-btn" (click)="goToStep(1)">Change</button>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>First Name <span class="required" title="Mandatory Field">*</span></label>
+                        <input type="text" [(ngModel)]="formData.firstName" name="firstName" required
+                            placeholder="First Name" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Last Name <span class="required" title="Mandatory Field">*</span></label>
+                        <input type="text" [(ngModel)]="formData.lastName" name="lastName" required
+                            placeholder="Last Name" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email (Login ID) <span class="required" title="Mandatory Field">*</span></label>
+                        <input type="email" [(ngModel)]="formData.email" name="email" required
+                            placeholder="name@company.com" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Contact Number <span class="required" title="Mandatory Field">*</span></label>
+                        <div class="phone-wrapper" #phoneWrapper>
+                            <div class="phone-group">
+                                <button type="button" class="dial-btn" (click)="toggleDialDropdown($event)">
+                                    <span class="fi fi-{{ formData.selectedIsoLower }}"></span>
+                                    <span>{{ formData.dialCode }}</span>
+                                    <span class="chevron">▾</span>
+                                </button>
+
+                                <input type="tel" [value]="formData.contactNumber" (input)="onPhoneInput($event)"
+                                    name="contactNumber" required placeholder="19 322 5855" />
+                            </div>
+
+                            @if (isDialDropdownOpen) {
+                            <div class="dial-dropdown" (click)="$event.stopPropagation()">
+                                <div class="dial-search-box">
+                                    <input type="text" [(ngModel)]="dialSearchQuery" name="dialSearchQuery"
+                                        placeholder="Search country or +code..." autofocus />
+                                </div>
+                                <ul class="dial-list">
+                                    @for (c of filteredDialCountries; track c.iso) {
+                                    <li (click)="selectDialCountry(c)" [class.active]="c.iso === formData.selectedIso">
+                                        <span class="fi fi-{{ c.isoLower }}"></span>
+                                        <span class="c-name">{{ c.name }}</span>
+                                        <span class="c-code">{{ c.code }}</span>
+                                    </li>
+                                    } @empty {
+                                    <li class="no-result">No country found</li>
+                                    }
+                                </ul>
+                            </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
                 <div class="form-grid">
                     <div class="form-group">
                         <label>Password <span class="required" title="Mandatory Field">*</span></label>
@@ -162,33 +245,36 @@
                     </div>
                 </div>
 
-                <p class="password-hint">Password: at least 8 characters, with an upper-case letter, a lower-case letter and a digit.</p>
+                <p class="password-hint">Password: at least 12 characters, with an upper-case letter, a lower-case letter
+                    and a digit.</p>
 
                 @if (formError()) {
-                <div class="error-alert">{{ formError() }}</div>
+                <div class="error-alert spaced-alert">{{ formError() }}</div>
                 }
 
-                <button type="submit" class="btn-register" [disabled]="busy()">
-                    {{ busy() ? 'Creating account…' : 'Create Account' }}
-                </button>
+                <div class="step-actions">
+                    <button type="button" class="btn-secondary" (click)="goToStep(1)" [disabled]="busy()">
+                        ← Back
+                    </button>
+                    <button type="submit" class="btn-register" [disabled]="busy()">
+                        {{ busy() ? 'Creating account…' : 'Create Account' }}
+                    </button>
+                </div>
             </form>
+            }
 
             <div class="card-footer-links">
                 Already have an account? <a routerLink="/login">Sign in</a>
             </div>
         </div>
         } @else {
+        <!-- ==================== SKRIN KEJAYAAN SELEPAS SUBMIT ==================== -->
         <div class="card-body success-state">
             <div class="success-icon">✉</div>
             <h3>Check your email</h3>
             <p>Thank you, <strong>{{ formData.firstName }} {{ formData.lastName }}</strong>.</p>
-            @if (verificationEmailSent()) {
             <p>We have sent a verification link to <strong>{{ formData.email }}</strong>. Open it to activate your
                 account, then sign in with your email and password.</p>
-            } @else {
-            <p>Your account (<strong>{{ formData.email }}</strong>) was created, but we could not send the verification
-                email.</p>
-            }
             <p class="sub-note">
                 Didn't get it?
                 <button type="button" class="link-btn" (click)="resendVerification()">Resend verification email</button>

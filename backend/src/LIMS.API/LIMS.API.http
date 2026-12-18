@@ -73,5 +73,5 @@ Content-Type: application/json
 GET {{v1}}/admin/staff
 Authorization: Bearer <access token>
 
-### MyLesen lookup (stub data: ML-000001, ML-000002)
-GET {{v1}}/mylesen/ML-000001
+### MyLesen lookup (real MyLesen API; licence numbers keep their slashes)
+GET {{v1}}/mylesen/U/06/12750

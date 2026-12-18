@@ -14,7 +14,7 @@ namespace LIMS.API.Tests;
 /// <summary>
 /// Runs the real API in memory against an in-memory SQLite database, so tests need no SQL Server.
 /// SQL Server-specific behaviour is covered by applying the migrations in dev/CI, not here.
-/// Email and reCAPTCHA are replaced by fakes.
+/// Email and reCAPTCHA are replaced by fakes; MyLesen uses the built-in stub.
 /// </summary>
 public class LimsApiFactory : WebApplicationFactory<Program>
 {
@@ -30,6 +30,7 @@ public class LimsApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
         builder.UseSetting("Auth:RefreshReuseGraceSeconds", "0");
         builder.UseSetting("App:PublicApiUrl", "https://api.test");
+        builder.UseSetting("MyLesen:Mode", "Stub");
 
         builder.ConfigureServices(services =>
         {
